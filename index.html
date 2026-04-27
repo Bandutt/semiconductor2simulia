@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIMULIA Semiconductor Package Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #ffffff;
+    --bg2:      #f5f5f3;
+    --bg3:      #eeede9;
+    --text1:    #1a1a18;
+    --text2:    #5a5a56;
+    --text3:    #9a9990;
+    --border1:  rgba(0,0,0,0.08);
+    --border2:  rgba(0,0,0,0.14);
+    --border3:  rgba(0,0,0,0.22);
+    --info-bg:  #e6f1fb;
+    --info-bd:  #85b7eb;
+    --info-tx:  #185fa5;
+    --r-md: 8px;
+    --r-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:      #1e1e1c;
+      --bg2:     #272725;
+      --bg3:     #303030;
+      --text1:   #e8e7e2;
+      --text2:   #a0a09a;
+      --text3:   #686862;
+      --border1: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.13);
+      --border3: rgba(255,255,255,0.22);
+      --info-bg: #0c2d4a;
+      --info-bd: #2a5f8a;
+      --info-tx: #7bb8e8;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text1);
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 0.5px solid var(--border2);
+  }
+  .header-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text1);
+  }
+  .header-sub {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+  .header-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #e1f5ee;
+    color: #0f6e56;
+    border: 0.5px solid #5dcaa5;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+
+  /* Phase cards */
+  .phase-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 600px) {
+    .phase-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .phase-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border1);
+    border-radius: var(--r-lg);
+    padding: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .phase-card:hover { border-color: var(--border3); }
+  .phase-card.active {
+    border-color: var(--info-bd);
+    background: var(--info-bg);
+  }
+
+  .phase-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-bottom: 6px;
+  }
+  .tag-tcad  { background: #e1f5ee; color: #0f6e56; }
+  .tag-pkg   { background: #e6f1fb; color: #185fa5; }
+  .tag-therm { background: #faeeda; color: #854f0b; }
+  .tag-fail  { background: #fcebeb; color: #a32d2d; }
+
+  .phase-title { font-size: 13px; font-weight: 500; color: var(--text1); margin-bottom: 3px; }
+  .phase-sub   { font-size: 11px; color: var(--text2); line-height: 1.4; }
+  .pain-dot {
+    position: absolute; top: 10px; right: 10px;
+    width: 7px; height: 7px; border-radius: 50%; background: #e24b4a;
+  }
+
+  /* Detail panel */
+  .detail-panel {
+    background: var(--bg2);
+    border: 0.5px solid var(--border1);
+    border-radius: var(--r-lg);
+    padding: 16px;
+    margin-bottom: 8px;
+    min-height: 160px;
+  }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 560px) { .detail-grid { grid-template-columns: 1fr; } }
+  .detail-col-title {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+  }
+  .pain-list, .sol-list { list-style: none; }
+  .pain-list li, .sol-list li {
+    font-size: 12px; color: var(--text2);
+    padding: 5px 0; border-bottom: 0.5px solid var(--border1);
+    display: flex; align-items: flex-start; gap: 6px; line-height: 1.45;
+  }
+  .pain-list li:last-child, .sol-list li:last-child { border-bottom: none; }
+  .pain-icon { color: #e24b4a; font-size: 11px; flex-shrink: 0; margin-top: 1px; font-style: normal; }
+  .sol-icon  { color: #1d9e75; font-size: 11px; flex-shrink: 0; margin-top: 1px; font-style: normal; }
+  .placeholder {
+    color: var(--text3); font-size: 13px; text-align: center; padding-top: 44px;
+  }
+
+  /* Workflow chain */
+  .chain-wrap {
+    background: var(--bg);
+    border: 0.5px solid var(--border1);
+    border-radius: var(--r-lg);
+    padding: 14px;
+    margin-bottom: 8px;
+  }
+  .chain-desc { font-size: 11px; color: var(--text2); margin-bottom: 10px; }
+  .chain-row {
+    display: flex; align-items: center; gap: 6px;
+    flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .chain-row:last-child { margin-bottom: 0; }
+  .chain-pill {
+    font-size: 11px; font-weight: 500;
+    padding: 4px 10px; border-radius: 20px;
+    border: 0.5px solid var(--border2);
+    color: var(--text1);
+    background: var(--bg);
+    cursor: default;
+  }
+  .chain-pill.abq   { background: #e6f1fb; color: #185fa5; border-color: #85b7eb; }
+  .chain-pill.safe  { background: #faeeda; color: #854f0b; border-color: #ef9f27; }
+  .chain-pill.tosca { background: #e1f5ee; color: #0f6e56; border-color: #5dcaa5; }
+  .chain-pill.isight{ background: #eeedfe; color: #534ab7; border-color: #afa9ec; }
+  .chain-arrow { color: var(--text3); font-size: 12px; }
+
+  /* Strength grid */
+  .str-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 600px) { .str-grid { grid-template-columns: 1fr 1fr; } }
+  .str-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border1);
+    border-radius: var(--r-lg);
+    padding: 11px 13px;
+  }
+  .str-badge {
+    display: inline-block;
+    font-size: 10px; font-weight: 500;
+    padding: 2px 7px; border-radius: 20px; margin-bottom: 6px;
+  }
+  .badge-nl   { background: #eeedfe; color: #534ab7; }
+  .badge-auto { background: #e1f5ee; color: #0f6e56; }
+  .badge-co   { background: #e6f1fb; color: #185fa5; }
+  .str-title { font-size: 12px; font-weight: 500; color: var(--text1); margin-bottom: 3px; }
+  .str-desc  { font-size: 11px; color: var(--text2); line-height: 1.4; }
+
+  /* Stat row */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  @media (max-width: 500px) { .stat-row { grid-template-columns: 1fr 1fr; } }
+  .stat-card {
+    background: var(--bg2);
+    border-radius: var(--r-md);
+    padding: 12px; text-align: center;
+  }
+  .stat-num { font-size: 20px; font-weight: 600; color: var(--text1); }
+  .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.3; }
+
+  .section-spacer { margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">SIMULIA — 반도체 패키지 시뮬레이션</div>
+    <div class="header-sub">Pain Points · 워크플로우 · 강점 대시보드</div>
+  </div>
+  <span class="header-badge">3DDashboard Widget</span>
+</div>
+
+<!-- Phase cards -->
+<div class="section-label">공정 단계별 Pain Points</div>
+<div class="phase-row">
+  <div class="phase-card" onclick="showDetail(0)" id="pc0">
+    <div class="pain-dot"></div>
+    <div class="phase-tag tag-tcad">TCAD</div>
+    <div class="phase-title">디바이스 설계</div>
+    <div class="phase-sub">공정 시뮬레이션 → 전기특성 추출</div>
+  </div>
+  <div class="phase-card" onclick="showDetail(1)" id="pc1">
+    <div class="pain-dot"></div>
+    <div class="phase-tag tag-pkg">패키지 설계</div>
+    <div class="phase-title">EMC 몰딩 / 솔더링</div>
+    <div class="phase-sub">CTE 불일치, 잔류응력, 워피지</div>
+  </div>
+  <div class="phase-card" onclick="showDetail(2)" id="pc2">
+    <div class="pain-dot"></div>
+    <div class="phase-tag tag-therm">신뢰성 검증</div>
+    <div class="phase-title">열순환 / 상온방치</div>
+    <div class="phase-sub">시험 vs 시뮬레이션 연계 부재</div>
+  </div>
+  <div class="phase-card" onclick="showDetail(3)" id="pc3">
+    <div class="pain-dot"></div>
+    <div class="phase-tag tag-fail">파괴 예측</div>
+    <div class="phase-title">크랙 / 박리 예측</div>
+    <div class="phase-sub">피로수명 및 계면 접착 파단</div>
+  </div>
+</div>
+
+<!-- Detail panel -->
+<div class="detail-panel" id="detail-panel">
+  <div class="placeholder">위 카드를 클릭하면 Pain Point와 SIMULIA 솔루션을 확인할 수 있습니다</div>
+</div>
+
+<!-- Workflow chain -->
+<div class="section-spacer"></div>
+<div class="section-label">추천 시뮬레이션 워크플로우 체인</div>
+<div class="chain-wrap">
+  <div class="chain-desc">EMC 몰딩 후 크랙 예측 → 피로수명 연계 파이프라인</div>
+
+  <div class="chain-row">
+    <span class="chain-pill abq">Abaqus — 몰딩 잔류응력</span>
+    <span class="chain-arrow">→</span>
+    <span class="chain-pill abq">Abaqus — CTE 워피지 해석</span>
+    <span class="chain-arrow">→</span>
+    <span class="chain-pill safe">fe-safe — 열피로 수명</span>
+    <span class="chain-arrow">→</span>
+    <span class="chain-pill isight">Isight — DOE / 최적화</span>
+  </div>
+
+  <div class="chain-row">
+    <span class="chain-pill abq">Abaqus — CZM 계면 박리</span>
+    <span class="chain-arrow">→</span>
+    <span class="chain-pill abq">Abaqus — XFEM 크랙 전파</span>
+    <span class="chain-arrow">→</span>
+    <span class="chain-pill safe">fe-safe Verity — 솔더 피로</span>
+    <span class="chain-arrow">→</span>
+    <span class="chain-pill tosca">Tosca — 구조 최적화</span>
+  </div>
+
+  <div class="chain-row">
+    <span class="chain-pill abq">Abaqus — 서브모델링</span>
+    <span class="chain-arrow">→</span>
+    <span class="chain-pill safe">fe-safe — 상온방치 연계</span>
+    <span class="chain-arrow">→</span>
+    <span class="chain-pill isight">Isight — 자동화 루프</span>
+  </div>
+</div>
+
+<!-- Strengths -->
+<div class="section-spacer"></div>
+<div class="section-label">SIMULIA 핵심 강점</div>
+<div class="str-grid">
+  <div class="str-card">
+    <div class="str-badge badge-nl">비선형 해석</div>
+    <div class="str-title">재료 비선형 + 기하 비선형</div>
+    <div class="str-desc">EMC 점소성, 솔더 크리프, 대변형 접촉 — 경쟁사 대비 수렴 안정성</div>
+  </div>
+  <div class="str-card">
+    <div class="str-badge badge-nl">접촉 &amp; 계면</div>
+    <div class="str-title">General Contact + CZM</div>
+    <div class="str-desc">볼트 체결, 언더필 계면, 범프 접합부 — 단일 모델 내 복합 접촉</div>
+  </div>
+  <div class="str-card">
+    <div class="str-badge badge-nl">피로 연계</div>
+    <div class="str-title">Abaqus → fe-safe 직결</div>
+    <div class="str-desc">ODB 직접 읽기, Coffin-Manson / Verity 솔더 피로 모델 내장</div>
+  </div>
+  <div class="str-card">
+    <div class="str-badge badge-auto">자동화</div>
+    <div class="str-title">Isight DOE · 최적화</div>
+    <div class="str-desc">INP 파라미터화 → 자동 실행 → 응답면 구축 → 다목적 최적화</div>
+  </div>
+  <div class="str-card">
+    <div class="str-badge badge-auto">스크립팅</div>
+    <div class="str-title">Python / Scripting API</div>
+    <div class="str-desc">모델 생성, ODB 후처리, 보고서 자동화 — ML 파이프라인과 연계 가능</div>
+  </div>
+  <div class="str-card">
+    <div class="str-badge badge-co">플랫폼</div>
+    <div class="str-title">3DX 통합 데이터 관리</div>
+    <div class="str-desc">TCAD 출력 → FEA 입력 → 신뢰성 DB — 단일 플랫폼 이력 관리</div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="section-spacer"></div>
+<div class="section-label">패키지 개발 시뮬레이션 현황 지표 (예시)</div>
+<div class="stat-row">
+  <div class="stat-card">
+    <div class="stat-num">~60%</div>
+    <div class="stat-lbl">시제품 시험 전<br>사전 결함 검출</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">3–5×</div>
+    <div class="stat-lbl">서브모델링으로<br>국소 해석 정밀도</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">&lt;15%</div>
+    <div class="stat-lbl">fe-safe Verity<br>솔더 피로 오차율</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">80%↓</div>
+    <div class="stat-lbl">Isight 자동화 후<br>반복 설정 시간</div>
+  </div>
+</div>
+
+<script>
+const details = [
+  {
+    title: "TCAD 디바이스 설계",
+    pains: [
+      "TCAD 결과(전기적 특성)와 구조 FEA 간 데이터 변환 자동화 부재",
+      "공정 온도 이력 → 잔류응력 초기조건 설정의 어려움",
+      "다중 물리(열-전기-구조) 연성 해석 설정 복잡도"
+    ],
+    sols: [
+      "Abaqus 열-구조 연성 해석으로 공정 온도 이력 → 잔류응력 직접 계승",
+      "Python 스크립팅으로 TCAD 출력 → INP 파라미터 자동 변환",
+      "3DX 플랫폼에서 TCAD ↔ FEA 데이터 이력 통합 관리"
+    ]
+  },
+  {
+    title: "EMC 몰딩 / 솔더링",
+    pains: [
+      "몰딩 공정 중 화학적 수축(chemical shrinkage) 모델링 어려움",
+      "다층 재료 CTE 불일치 → 잔류응력·워피지 과소평가",
+      "솔더 리플로우 온도 이력에 따른 크리프·소성 거동 수렴 불안정"
+    ],
+    sols: [
+      "Abaqus 점소성 모델(Anand model)로 EMC·솔더 크리프 정밀 표현",
+      "열-구조 순차 연성(sequential coupling)으로 공정 잔류응력 초기조건 반영",
+      "General Contact로 다층 계면 접촉을 단일 설정으로 처리"
+    ]
+  },
+  {
+    title: "열순환 / 상온방치 신뢰성",
+    pains: [
+      "JEDEC 규격 시험(TCT, HTS 등)과 시뮬레이션 결과 상관관계 검증 어려움",
+      "시험 조건별 하중 스펙트럼을 FEA에 자동 적용하는 체계 부재",
+      "긴 열순환 해석 시간 → 설계 반복 속도 저하"
+    ],
+    sols: [
+      "fe-safe로 JEDEC 열순환 스펙트럼 직접 입력 → 수명 예측 자동화",
+      "Abaqus 서브모델링으로 글로벌 모델 빠른 계산 + 취약부 국소 정밀 해석",
+      "Isight로 온도 조건 파라미터 스윕 → 응답면(RSM) 구축"
+    ]
+  },
+  {
+    title: "크랙 / 박리 파괴 예측",
+    pains: [
+      "솔더 조인트·EMC 계면 크랙 개시 위치 예측 어려움",
+      "계면 박리(delamination)와 벌크 크랙을 동일 모델에서 동시 해석 불가",
+      "피로수명 예측 결과의 실험 검증 데이터 부족"
+    ],
+    sols: [
+      "Abaqus XFEM으로 사전 크랙 위치 지정 없이 자동 크랙 전파 예측",
+      "Surface-based Cohesive + CZM으로 계면 박리와 벌크 크랙 동시 모델링",
+      "fe-safe Verity Structural Stress로 솔더 피로수명 실험 상관 정확도 향상"
+    ]
+  }
+];
+
+function showDetail(idx) {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('pc' + i).classList.remove('active');
+  }
+  document.getElementById('pc' + idx).classList.add('active');
+  const d = details[idx];
+  document.getElementById('detail-panel').innerHTML = `
+    <div style="font-size:13px;font-weight:500;color:var(--text1);margin-bottom:10px">${d.title}</div>
+    <div class="detail-grid">
+      <div>
+        <div class="detail-col-title">Pain Points</div>
+        <ul class="pain-list">
+          ${d.pains.map(p => `<li><i class="pain-icon">✕</i>${p}</li>`).join('')}
+        </ul>
+      </div>
+      <div>
+        <div class="detail-col-title">SIMULIA 솔루션</div>
+        <ul class="sol-list">
+          ${d.sols.map(s => `<li><i class="sol-icon">✓</i>${s}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
