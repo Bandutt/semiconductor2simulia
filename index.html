@@ -1,455 +1,692 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SIMULIA Semiconductor Package Dashboard</title>
+<title>SIMULIA Semiconductor Dashboard</title>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  :root {
-    --bg:       #ffffff;
-    --bg2:      #f5f5f3;
-    --bg3:      #eeede9;
-    --text1:    #1a1a18;
-    --text2:    #5a5a56;
-    --text3:    #9a9990;
-    --border1:  rgba(0,0,0,0.08);
-    --border2:  rgba(0,0,0,0.14);
-    --border3:  rgba(0,0,0,0.22);
-    --info-bg:  #e6f1fb;
-    --info-bd:  #85b7eb;
-    --info-tx:  #185fa5;
-    --r-md: 8px;
-    --r-lg: 12px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg:      #1e1e1c;
-      --bg2:     #272725;
-      --bg3:     #303030;
-      --text1:   #e8e7e2;
-      --text2:   #a0a09a;
-      --text3:   #686862;
-      --border1: rgba(255,255,255,0.07);
-      --border2: rgba(255,255,255,0.13);
-      --border3: rgba(255,255,255,0.22);
-      --info-bg: #0c2d4a;
-      --info-bd: #2a5f8a;
-      --info-tx: #7bb8e8;
-    }
-  }
-
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: var(--bg);
-    color: var(--text1);
-    font-size: 14px;
-    line-height: 1.5;
-    padding: 20px;
-    max-width: 900px;
-    margin: 0 auto;
-  }
-
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-    padding-bottom: 14px;
-    border-bottom: 0.5px solid var(--border2);
-  }
-  .header-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text1);
-  }
-  .header-sub {
-    font-size: 12px;
-    color: var(--text3);
-    margin-top: 2px;
-  }
-  .header-badge {
-    font-size: 11px;
-    font-weight: 500;
-    padding: 4px 10px;
-    border-radius: 20px;
-    background: #e1f5ee;
-    color: #0f6e56;
-    border: 0.5px solid #5dcaa5;
-  }
-
-  .section-label {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--text3);
-    margin-bottom: 10px;
-  }
-
-  /* Phase cards */
-  .phase-row {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  @media (max-width: 600px) {
-    .phase-row { grid-template-columns: repeat(2, 1fr); }
-  }
-
-  .phase-card {
-    background: var(--bg);
-    border: 0.5px solid var(--border1);
-    border-radius: var(--r-lg);
-    padding: 12px;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-    position: relative;
-  }
-  .phase-card:hover { border-color: var(--border3); }
-  .phase-card.active {
-    border-color: var(--info-bd);
-    background: var(--info-bg);
-  }
-
-  .phase-tag {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 500;
-    padding: 2px 7px;
-    border-radius: 20px;
-    margin-bottom: 6px;
-  }
-  .tag-tcad  { background: #e1f5ee; color: #0f6e56; }
-  .tag-pkg   { background: #e6f1fb; color: #185fa5; }
-  .tag-therm { background: #faeeda; color: #854f0b; }
-  .tag-fail  { background: #fcebeb; color: #a32d2d; }
-
-  .phase-title { font-size: 13px; font-weight: 500; color: var(--text1); margin-bottom: 3px; }
-  .phase-sub   { font-size: 11px; color: var(--text2); line-height: 1.4; }
-  .pain-dot {
-    position: absolute; top: 10px; right: 10px;
-    width: 7px; height: 7px; border-radius: 50%; background: #e24b4a;
-  }
-
-  /* Detail panel */
-  .detail-panel {
-    background: var(--bg2);
-    border: 0.5px solid var(--border1);
-    border-radius: var(--r-lg);
-    padding: 16px;
-    margin-bottom: 8px;
-    min-height: 160px;
-  }
-  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 560px) { .detail-grid { grid-template-columns: 1fr; } }
-  .detail-col-title {
-    font-size: 10px; font-weight: 600; letter-spacing: 0.07em;
-    text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
-  }
-  .pain-list, .sol-list { list-style: none; }
-  .pain-list li, .sol-list li {
-    font-size: 12px; color: var(--text2);
-    padding: 5px 0; border-bottom: 0.5px solid var(--border1);
-    display: flex; align-items: flex-start; gap: 6px; line-height: 1.45;
-  }
-  .pain-list li:last-child, .sol-list li:last-child { border-bottom: none; }
-  .pain-icon { color: #e24b4a; font-size: 11px; flex-shrink: 0; margin-top: 1px; font-style: normal; }
-  .sol-icon  { color: #1d9e75; font-size: 11px; flex-shrink: 0; margin-top: 1px; font-style: normal; }
-  .placeholder {
-    color: var(--text3); font-size: 13px; text-align: center; padding-top: 44px;
-  }
-
-  /* Workflow chain */
-  .chain-wrap {
-    background: var(--bg);
-    border: 0.5px solid var(--border1);
-    border-radius: var(--r-lg);
-    padding: 14px;
-    margin-bottom: 8px;
-  }
-  .chain-desc { font-size: 11px; color: var(--text2); margin-bottom: 10px; }
-  .chain-row {
-    display: flex; align-items: center; gap: 6px;
-    flex-wrap: wrap; margin-bottom: 8px;
-  }
-  .chain-row:last-child { margin-bottom: 0; }
-  .chain-pill {
-    font-size: 11px; font-weight: 500;
-    padding: 4px 10px; border-radius: 20px;
-    border: 0.5px solid var(--border2);
-    color: var(--text1);
-    background: var(--bg);
-    cursor: default;
-  }
-  .chain-pill.abq   { background: #e6f1fb; color: #185fa5; border-color: #85b7eb; }
-  .chain-pill.safe  { background: #faeeda; color: #854f0b; border-color: #ef9f27; }
-  .chain-pill.tosca { background: #e1f5ee; color: #0f6e56; border-color: #5dcaa5; }
-  .chain-pill.isight{ background: #eeedfe; color: #534ab7; border-color: #afa9ec; }
-  .chain-arrow { color: var(--text3); font-size: 12px; }
-
-  /* Strength grid */
-  .str-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  @media (max-width: 600px) { .str-grid { grid-template-columns: 1fr 1fr; } }
-  .str-card {
-    background: var(--bg);
-    border: 0.5px solid var(--border1);
-    border-radius: var(--r-lg);
-    padding: 11px 13px;
-  }
-  .str-badge {
-    display: inline-block;
-    font-size: 10px; font-weight: 500;
-    padding: 2px 7px; border-radius: 20px; margin-bottom: 6px;
-  }
-  .badge-nl   { background: #eeedfe; color: #534ab7; }
-  .badge-auto { background: #e1f5ee; color: #0f6e56; }
-  .badge-co   { background: #e6f1fb; color: #185fa5; }
-  .str-title { font-size: 12px; font-weight: 500; color: var(--text1); margin-bottom: 3px; }
-  .str-desc  { font-size: 11px; color: var(--text2); line-height: 1.4; }
-
-  /* Stat row */
-  .stat-row {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-  @media (max-width: 500px) { .stat-row { grid-template-columns: 1fr 1fr; } }
-  .stat-card {
-    background: var(--bg2);
-    border-radius: var(--r-md);
-    padding: 12px; text-align: center;
-  }
-  .stat-num { font-size: 20px; font-weight: 600; color: var(--text1); }
-  .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.3; }
-
-  .section-spacer { margin-top: 16px; }
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[data-theme="light"]{
+  --bg:#f7f6f3;--surface:#ffffff;--surf2:#f0efec;--surf3:#e8e7e3;
+  --t1:#181816;--t2:#52524e;--t3:#9a9990;
+  --bd1:rgba(0,0,0,0.07);--bd2:rgba(0,0,0,0.13);--bd3:rgba(0,0,0,0.22);
+  --accent:#185fa5;--accent-bg:#e6f1fb;--accent-bd:#85b7eb;
+}
+[data-theme="dark"]{
+  --bg:#111110;--surface:#1c1c1a;--surf2:#252523;--surf3:#2e2e2b;
+  --t1:#e8e7e2;--t2:#9a9990;--t3:#5a5a56;
+  --bd1:rgba(255,255,255,0.06);--bd2:rgba(255,255,255,0.12);--bd3:rgba(255,255,255,0.20);
+  --accent:#7bb8e8;--accent-bg:#0c2a42;--accent-bd:#2a5f8a;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;background:var(--bg);color:var(--t1);font-size:13px;line-height:1.5;min-height:100vh;transition:background 0.2s,color 0.2s}
+.shell{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:234px;flex-shrink:0;background:var(--surface);border-right:0.5px solid var(--bd2);display:flex;flex-direction:column;overflow-y:auto;transition:background 0.2s}
+.main{flex:1;overflow-y:auto;padding:20px 24px}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:14px;border-bottom:0.5px solid var(--bd2)}
+.top-bar-left h1{font-size:15px;font-weight:600;color:var(--t1)}
+.top-bar-left p{font-size:11px;color:var(--t3);margin-top:1px}
+.top-bar-right{display:flex;align-items:center;gap:8px}
+.theme-toggle{display:flex;align-items:center;gap:6px;background:var(--surf2);border:0.5px solid var(--bd2);border-radius:20px;padding:4px 11px;cursor:pointer;font-size:11px;color:var(--t2);transition:background 0.15s;user-select:none}
+.theme-toggle:hover{background:var(--surf3)}
+.badge{font-size:10px;font-weight:500;padding:3px 9px;border-radius:20px;background:#e1f5ee;color:#0f6e56;border:0.5px solid #5dcaa5}
+.sb-section{padding:8px 12px 2px}
+.sb-label{font-size:9px;font-weight:700;letter-spacing:0.10em;text-transform:uppercase;color:var(--t3);margin-bottom:4px;padding-left:4px}
+.nav-item{display:flex;align-items:flex-start;gap:8px;padding:6px 10px;border-radius:8px;cursor:pointer;margin-bottom:1px;transition:background 0.12s;border:0.5px solid transparent}
+.nav-item:hover{background:var(--surf2)}
+.nav-item.active{background:var(--accent-bg);border-color:var(--accent-bd)}
+.nav-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.nav-label{font-size:12px;color:var(--t1);line-height:1.3}
+.nav-sub{font-size:10px;color:var(--t3);margin-top:1px}
+.nav-item.active .nav-label{color:var(--accent);font-weight:500}
+.sb-divider{height:0.5px;background:var(--bd1);margin:6px 12px}
+.sec-lbl{font-size:10px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;color:var(--t3);margin-bottom:10px}
+/* match cards */
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.match-card{background:var(--surface);border:0.5px solid var(--bd1);border-radius:11px;overflow:hidden}
+.match-pain{padding:9px 12px;border-bottom:0.5px solid var(--bd1);display:flex;gap:8px;align-items:flex-start;background:var(--surf2)}
+.m-icon-p{width:17px;height:17px;border-radius:50%;background:#fcebeb;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#a32d2d;font-weight:700}
+.match-pain-text{font-size:11px;color:var(--t2);line-height:1.45}
+.match-sol{padding:9px 12px;display:flex;gap:8px;align-items:flex-start}
+.m-icon-s{width:17px;height:17px;border-radius:50%;background:#e1f5ee;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#0f6e56;font-weight:700}
+.match-sol-title{font-size:12px;font-weight:500;color:var(--t1);margin-bottom:2px}
+.match-sol-desc{font-size:11px;color:var(--t2);line-height:1.4}
+/* proc steps */
+.proc-row{display:flex;flex-wrap:wrap;align-items:center;gap:0}
+.proc-step{display:flex;align-items:center;gap:5px;background:var(--surface);border:0.5px solid var(--bd2);border-radius:8px;padding:6px 10px;margin-right:4px;margin-bottom:6px}
+.ptool{font-size:9px;font-weight:600;padding:1px 6px;border-radius:10px}
+.t-abq{background:#e6f1fb;color:#185fa5}
+.t-safe{background:#faeeda;color:#854f0b}
+.t-isight{background:#eeedfe;color:#534ab7}
+.t-tosca{background:#e1f5ee;color:#0f6e56}
+.t-python{background:#e8f3de;color:#3b6d11}
+.t-ml{background:#fbeaf0;color:#993556}
+.t-3dx{background:#f1eefe;color:#534ab7}
+.t-tcad{background:#faeeda;color:#633806}
+.pname{font-size:11px;color:var(--t1)}
+.parr{color:var(--t3);font-size:11px;margin-right:4px;margin-bottom:6px}
+/* stat */
+.stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.stat-card{background:var(--surface);border:0.5px solid var(--bd1);border-radius:10px;padding:12px 10px;text-align:center}
+.stat-num{font-size:22px;font-weight:600;color:var(--t1);letter-spacing:-0.5px}
+.stat-lbl{font-size:10px;color:var(--t3);margin-top:3px;line-height:1.3}
+/* overview */
+.ov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.ov-card{background:var(--surface);border:0.5px solid var(--bd1);border-radius:11px;padding:12px 14px;cursor:pointer;transition:border-color 0.15s}
+.ov-card:hover{border-color:var(--bd3)}
+.ov-top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.ov-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ov-title{font-size:13px;font-weight:500;color:var(--t1)}
+.ov-cnt{margin-left:auto;font-size:10px;color:var(--t3);background:var(--surf2);padding:1px 7px;border-radius:10px}
+.ov-desc{font-size:11px;color:var(--t2);line-height:1.4}
+.ov-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.ov-ttag{font-size:9px;font-weight:500;padding:2px 7px;border-radius:10px}
+/* ML */
+.ml-highlight{border:0.5px solid rgba(212,83,126,0.3);border-radius:11px;padding:14px 16px;margin-bottom:16px;background:var(--surf2)}
+.ml-hl-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ml-badge{font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px;background:#fbeaf0;color:#72243e;border:0.5px solid #d4537e44}
+[data-theme="dark"] .ml-badge{background:#2a0f1a;color:#f4c0d1}
+.ml-hl-title{font-size:13px;font-weight:500;color:var(--t1)}
+.ml-hl-desc{font-size:12px;color:var(--t2);line-height:1.6}
+.ml-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.ml-card{background:var(--surface);border:0.5px solid var(--bd1);border-radius:10px;padding:11px 12px}
+.ml-tag{font-size:9px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--t3);margin-bottom:4px}
+.ml-title{font-size:12px;font-weight:500;color:var(--t1);margin-bottom:3px}
+.ml-desc{font-size:11px;color:var(--t2);line-height:1.4;margin-bottom:8px}
+/* detail header */
+.dh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.dh-title{font-size:17px;font-weight:600;color:var(--t1)}
+.dh-sub{font-size:12px;color:var(--t3);margin-top:3px}
+.dh-tag{font-size:10px;font-weight:500;padding:3px 10px;border-radius:20px;white-space:nowrap;margin-left:12px;margin-top:3px}
+.proc-section{margin-bottom:16px}
+/* JEDEC table */
+.jedec-table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:11px}
+.jedec-table th{background:var(--surf2);color:var(--t2);font-weight:600;padding:8px 10px;text-align:left;border-bottom:0.5px solid var(--bd2);font-size:10px;letter-spacing:0.05em;text-transform:uppercase}
+.jedec-table td{padding:8px 10px;border-bottom:0.5px solid var(--bd1);color:var(--t2);vertical-align:top;line-height:1.4}
+.jedec-table tr:last-child td{border-bottom:none}
+.jedec-table tr:hover td{background:var(--surf2)}
+.jedec-std{font-weight:600;color:var(--t1);white-space:nowrap}
+.jedec-badge{display:inline-block;font-size:9px;font-weight:600;padding:2px 7px;border-radius:10px;white-space:nowrap}
+.jb-thermal{background:#fcebeb;color:#a32d2d}
+.jb-moist{background:#e6f1fb;color:#185fa5}
+.jb-mech{background:#faeeda;color:#854f0b}
+.jb-drop{background:#eeedfe;color:#534ab7}
+.jb-hast{background:#e1f5ee;color:#0f6e56}
+/* info box */
+.info-box{background:var(--surf2);border-left:3px solid var(--accent-bd);border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:14px;font-size:11px;color:var(--t2);line-height:1.6}
+.info-box b{color:var(--t1)}
+/* tcad flow */
+.tcad-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.tcad-step{background:var(--surface);border:0.5px solid var(--bd1);border-radius:10px;padding:10px 10px;text-align:center}
+.tcad-step-num{font-size:10px;font-weight:700;color:var(--t3);margin-bottom:4px}
+.tcad-step-title{font-size:11px;font-weight:500;color:var(--t1);margin-bottom:3px}
+.tcad-step-desc{font-size:10px;color:var(--t2);line-height:1.4}
+.tcad-arrow{display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:16px;padding-top:20px}
 </style>
 </head>
 <body>
+<div class="shell">
+<aside class="sidebar">
+  <div class="sb-section" style="padding-top:14px">
+    <div class="sb-label">Overview</div>
+    <div class="nav-item active" onclick="go(-1,this)" id="nav--1">
+      <div class="nav-dot" style="background:var(--t3)"></div>
+      <div><div class="nav-label">전체 보기</div></div>
+    </div>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-label">디바이스 / 공정</div>
+    <div class="nav-item" onclick="go(10,this)" id="nav-10">
+      <div class="nav-dot" style="background:#633806"></div>
+      <div><div class="nav-label">TCAD 디바이스 설계</div><div class="nav-sub">공정 시뮬레이션 → FEA 연계</div></div>
+    </div>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-label">JEDEC 신뢰성 시험</div>
+  </div>
+  <div id="rel-nav"></div>
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-label">Pain Point 영역</div>
+  </div>
+  <div id="nav-list"></div>
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-label">ML / DL</div>
+    <div class="nav-item" onclick="go(99,this)" id="nav-99">
+      <div class="nav-dot" style="background:#d4537e"></div>
+      <div><div class="nav-label">ML/DL 파이프라인</div><div class="nav-sub">Surrogate · AutoML · LLM</div></div>
+    </div>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-label">JEDEC Standards</div>
+    <div class="nav-item" onclick="go(98,this)" id="nav-98">
+      <div class="nav-dot" style="background:#185fa5"></div>
+      <div><div class="nav-label">JEDEC 규격 전체 목록</div><div class="nav-sub">JEP·JESD·JEITA 매핑</div></div>
+    </div>
+  </div>
+</aside>
 
-<div class="header">
-  <div>
-    <div class="header-title">SIMULIA — 반도체 패키지 시뮬레이션</div>
-    <div class="header-sub">Pain Points · 워크플로우 · 강점 대시보드</div>
+<main class="main">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <h1>SIMULIA — 반도체 패키지 시뮬레이션</h1>
+      <p>TCAD · JEDEC 신뢰성 · Pain Point 솔루션 · ML/DL 파이프라인</p>
+    </div>
+    <div class="top-bar-right">
+      <div class="theme-toggle" onclick="toggleTheme()"><span id="ti">☀</span><span id="tl">Light</span></div>
+      <div class="badge">3DDashboard Widget</div>
+    </div>
   </div>
-  <span class="header-badge">3DDashboard Widget</span>
-</div>
-
-<!-- Phase cards -->
-<div class="section-label">공정 단계별 Pain Points</div>
-<div class="phase-row">
-  <div class="phase-card" onclick="showDetail(0)" id="pc0">
-    <div class="pain-dot"></div>
-    <div class="phase-tag tag-tcad">TCAD</div>
-    <div class="phase-title">디바이스 설계</div>
-    <div class="phase-sub">공정 시뮬레이션 → 전기특성 추출</div>
-  </div>
-  <div class="phase-card" onclick="showDetail(1)" id="pc1">
-    <div class="pain-dot"></div>
-    <div class="phase-tag tag-pkg">패키지 설계</div>
-    <div class="phase-title">EMC 몰딩 / 솔더링</div>
-    <div class="phase-sub">CTE 불일치, 잔류응력, 워피지</div>
-  </div>
-  <div class="phase-card" onclick="showDetail(2)" id="pc2">
-    <div class="pain-dot"></div>
-    <div class="phase-tag tag-therm">신뢰성 검증</div>
-    <div class="phase-title">열순환 / 상온방치</div>
-    <div class="phase-sub">시험 vs 시뮬레이션 연계 부재</div>
-  </div>
-  <div class="phase-card" onclick="showDetail(3)" id="pc3">
-    <div class="pain-dot"></div>
-    <div class="phase-tag tag-fail">파괴 예측</div>
-    <div class="phase-title">크랙 / 박리 예측</div>
-    <div class="phase-sub">피로수명 및 계면 접착 파단</div>
-  </div>
-</div>
-
-<!-- Detail panel -->
-<div class="detail-panel" id="detail-panel">
-  <div class="placeholder">위 카드를 클릭하면 Pain Point와 SIMULIA 솔루션을 확인할 수 있습니다</div>
-</div>
-
-<!-- Workflow chain -->
-<div class="section-spacer"></div>
-<div class="section-label">추천 시뮬레이션 워크플로우 체인</div>
-<div class="chain-wrap">
-  <div class="chain-desc">EMC 몰딩 후 크랙 예측 → 피로수명 연계 파이프라인</div>
-
-  <div class="chain-row">
-    <span class="chain-pill abq">Abaqus — 몰딩 잔류응력</span>
-    <span class="chain-arrow">→</span>
-    <span class="chain-pill abq">Abaqus — CTE 워피지 해석</span>
-    <span class="chain-arrow">→</span>
-    <span class="chain-pill safe">fe-safe — 열피로 수명</span>
-    <span class="chain-arrow">→</span>
-    <span class="chain-pill isight">Isight — DOE / 최적화</span>
-  </div>
-
-  <div class="chain-row">
-    <span class="chain-pill abq">Abaqus — CZM 계면 박리</span>
-    <span class="chain-arrow">→</span>
-    <span class="chain-pill abq">Abaqus — XFEM 크랙 전파</span>
-    <span class="chain-arrow">→</span>
-    <span class="chain-pill safe">fe-safe Verity — 솔더 피로</span>
-    <span class="chain-arrow">→</span>
-    <span class="chain-pill tosca">Tosca — 구조 최적화</span>
-  </div>
-
-  <div class="chain-row">
-    <span class="chain-pill abq">Abaqus — 서브모델링</span>
-    <span class="chain-arrow">→</span>
-    <span class="chain-pill safe">fe-safe — 상온방치 연계</span>
-    <span class="chain-arrow">→</span>
-    <span class="chain-pill isight">Isight — 자동화 루프</span>
-  </div>
-</div>
-
-<!-- Strengths -->
-<div class="section-spacer"></div>
-<div class="section-label">SIMULIA 핵심 강점</div>
-<div class="str-grid">
-  <div class="str-card">
-    <div class="str-badge badge-nl">비선형 해석</div>
-    <div class="str-title">재료 비선형 + 기하 비선형</div>
-    <div class="str-desc">EMC 점소성, 솔더 크리프, 대변형 접촉 — 경쟁사 대비 수렴 안정성</div>
-  </div>
-  <div class="str-card">
-    <div class="str-badge badge-nl">접촉 &amp; 계면</div>
-    <div class="str-title">General Contact + CZM</div>
-    <div class="str-desc">볼트 체결, 언더필 계면, 범프 접합부 — 단일 모델 내 복합 접촉</div>
-  </div>
-  <div class="str-card">
-    <div class="str-badge badge-nl">피로 연계</div>
-    <div class="str-title">Abaqus → fe-safe 직결</div>
-    <div class="str-desc">ODB 직접 읽기, Coffin-Manson / Verity 솔더 피로 모델 내장</div>
-  </div>
-  <div class="str-card">
-    <div class="str-badge badge-auto">자동화</div>
-    <div class="str-title">Isight DOE · 최적화</div>
-    <div class="str-desc">INP 파라미터화 → 자동 실행 → 응답면 구축 → 다목적 최적화</div>
-  </div>
-  <div class="str-card">
-    <div class="str-badge badge-auto">스크립팅</div>
-    <div class="str-title">Python / Scripting API</div>
-    <div class="str-desc">모델 생성, ODB 후처리, 보고서 자동화 — ML 파이프라인과 연계 가능</div>
-  </div>
-  <div class="str-card">
-    <div class="str-badge badge-co">플랫폼</div>
-    <div class="str-title">3DX 통합 데이터 관리</div>
-    <div class="str-desc">TCAD 출력 → FEA 입력 → 신뢰성 DB — 단일 플랫폼 이력 관리</div>
-  </div>
-</div>
-
-<!-- Stats -->
-<div class="section-spacer"></div>
-<div class="section-label">패키지 개발 시뮬레이션 현황 지표 (예시)</div>
-<div class="stat-row">
-  <div class="stat-card">
-    <div class="stat-num">~60%</div>
-    <div class="stat-lbl">시제품 시험 전<br>사전 결함 검출</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-num">3–5×</div>
-    <div class="stat-lbl">서브모델링으로<br>국소 해석 정밀도</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-num">&lt;15%</div>
-    <div class="stat-lbl">fe-safe Verity<br>솔더 피로 오차율</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-num">80%↓</div>
-    <div class="stat-lbl">Isight 자동화 후<br>반복 설정 시간</div>
-  </div>
+  <div id="ca"></div>
+</main>
 </div>
 
 <script>
-const details = [
-  {
-    title: "TCAD 디바이스 설계",
-    pains: [
-      "TCAD 결과(전기적 특성)와 구조 FEA 간 데이터 변환 자동화 부재",
-      "공정 온도 이력 → 잔류응력 초기조건 설정의 어려움",
-      "다중 물리(열-전기-구조) 연성 해석 설정 복잡도"
-    ],
-    sols: [
-      "Abaqus 열-구조 연성 해석으로 공정 온도 이력 → 잔류응력 직접 계승",
-      "Python 스크립팅으로 TCAD 출력 → INP 파라미터 자동 변환",
-      "3DX 플랫폼에서 TCAD ↔ FEA 데이터 이력 통합 관리"
-    ]
-  },
-  {
-    title: "EMC 몰딩 / 솔더링",
-    pains: [
-      "몰딩 공정 중 화학적 수축(chemical shrinkage) 모델링 어려움",
-      "다층 재료 CTE 불일치 → 잔류응력·워피지 과소평가",
-      "솔더 리플로우 온도 이력에 따른 크리프·소성 거동 수렴 불안정"
-    ],
-    sols: [
-      "Abaqus 점소성 모델(Anand model)로 EMC·솔더 크리프 정밀 표현",
-      "열-구조 순차 연성(sequential coupling)으로 공정 잔류응력 초기조건 반영",
-      "General Contact로 다층 계면 접촉을 단일 설정으로 처리"
-    ]
-  },
-  {
-    title: "열순환 / 상온방치 신뢰성",
-    pains: [
-      "JEDEC 규격 시험(TCT, HTS 등)과 시뮬레이션 결과 상관관계 검증 어려움",
-      "시험 조건별 하중 스펙트럼을 FEA에 자동 적용하는 체계 부재",
-      "긴 열순환 해석 시간 → 설계 반복 속도 저하"
-    ],
-    sols: [
-      "fe-safe로 JEDEC 열순환 스펙트럼 직접 입력 → 수명 예측 자동화",
-      "Abaqus 서브모델링으로 글로벌 모델 빠른 계산 + 취약부 국소 정밀 해석",
-      "Isight로 온도 조건 파라미터 스윕 → 응답면(RSM) 구축"
-    ]
-  },
-  {
-    title: "크랙 / 박리 파괴 예측",
-    pains: [
-      "솔더 조인트·EMC 계면 크랙 개시 위치 예측 어려움",
-      "계면 박리(delamination)와 벌크 크랙을 동일 모델에서 동시 해석 불가",
-      "피로수명 예측 결과의 실험 검증 데이터 부족"
-    ],
-    sols: [
-      "Abaqus XFEM으로 사전 크랙 위치 지정 없이 자동 크랙 전파 예측",
-      "Surface-based Cohesive + CZM으로 계면 박리와 벌크 크랙 동시 모델링",
-      "fe-safe Verity Structural Stress로 솔더 피로수명 실험 상관 정확도 향상"
-    ]
-  }
+/* ── Reliability test domains (id 20–23) ── */
+const REL=[
+  {id:20,
+   label:"열충격 시험 (TST)",
+   sub:"JESD22-A104 · TCT",
+   color:"#e24b4a",
+   jedec:"JESD22-A104 (Temperature Cycling), JESD22-A110 (Highly Accelerated Temperature Stress)",
+   jedec_cond:"조건 A: −55°C~+85°C / 조건 B: −55°C~+125°C / 조건 C: −65°C~+150°C, 각 15 min dwell, 10 min transfer",
+   tag:{t:"Thermal Shock",bg:"#fcebeb",c:"#a32d2d"},
+   desc:"급격한 온도 변화로 인한 솔더 조인트·계면 균열 및 피로 수명 예측",
+   pairs:[
+    {pain:"TCT 1000 사이클 시험에 수개월 소요, 설계 반복 불가",sol:"Abaqus 열사이클 FEA 자동화",desc:"JESD22-A104 조건 A/B/C 온도 프로파일 직접 입력, Anand 점소성으로 사이클당 소성 변형 에너지 자동 추출"},
+    {pain:"솔더 조인트 크리프 누적 손상을 선형 해석으로 과소평가",sol:"Abaqus Anand + fe-safe Coffin-Manson",desc:"비선형 크리프 모델로 사이클당 비가역 변형 에너지 계산 → fe-safe로 Nf 예측, 시험 대비 오차 15% 이내"},
+    {pain:"글로벌 패키지 모델로 솔더 범프 국소 응력 해상도 부족",sol:"Abaqus 글로벌-로컬 서브모델링",desc:"글로벌 탄성 모델로 전체 변형 계산 → 취약 범프 서브모델 자동 연결, 연산 효율 3~5× 향상"},
+    {pain:"TC 조건별 수명 변화 민감도 정량화 불가",sol:"Isight 조건별 파라미터 스윕",desc:"온도 범위·dwell time·경사 속도를 변수로 DOE → 수명 응답면(RSM) 구축, 최악 조건 자동 식별"}
+   ],
+   proc:[{t:"Abaqus",n:"JESD22-A104 온도 프로파일 입력",c:"t-abq"},{t:"Abaqus",n:"Anand 점소성 열사이클",c:"t-abq"},{t:"Abaqus",n:"서브모델링 국소 해석",c:"t-abq"},{t:"fe-safe",n:"Coffin-Manson / Verity 수명",c:"t-safe"},{t:"Isight",n:"조건별 DOE 스윕",c:"t-isight"},{t:"Python",n:"수명 통계 자동 보고",c:"t-python"}],
+   stats:["시험 대비 수명 오차 <15%","서브모델 정밀도 3–5×","TCT 1000 사이클→FEA 수 시간","설계 반복 속도 10×"]},
+
+  {id:21,
+   label:"열방치 시험 (HTS/HTSL)",
+   sub:"JESD22-A103 · HTSL",
+   color:"#ba7517",
+   jedec:"JESD22-A103 (High Temperature Storage Life), JESD22-B106 (Resistance to Soldering Heat)",
+   jedec_cond:"조건 B: +125°C / 조건 C: +150°C / 조건 D: +175°C, 1000h 이상 방치, 습도 비제어",
+   tag:{t:"HTS / HTSL",bg:"#faeeda",c:"#854f0b"},
+   desc:"고온 장시간 방치에 의한 금속간화합물(IMC) 성장 및 계면 열화 예측",
+   pairs:[
+    {pain:"고온 방치 중 IMC(Cu₆Sn₅, Cu₃Sn) 성장에 따른 계면 취화 모델링 어려움",sol:"Abaqus 확산-구조 연성 해석",desc:"Fick 확산 방정식으로 IMC 두께 성장 시뮬레이션, IMC 탄성계수·CTE 온도 의존성 반영"},
+    {pain:"1000h 방치 후 솔더 크리프 특성 변화가 FEA에 미반영",sol:"UMAT 시간 의존 재료 열화 모델",desc:"JESD22-A103 조건별 크리프 계수 열화 함수를 UMAT으로 구현, 장기 방치 후 취약점 자동 예측"},
+    {pain:"상온방치 후 TCT 복합 시험 시뮬레이션 순서 연계 불가",sol:"Abaqus 순차 해석 체인",desc:"HTS 잔류응력 → TCT 초기조건으로 이어받는 순차 FEA 체인, 복합 시험 순서 완전 재현"},
+    {pain:"IMC 두께와 접합 강도 간 상관관계 데이터 부재",sol:"Isight + Python 통계 회귀",desc:"IMC 두께 vs. 접합 강도 실험 데이터 입력 → 회귀 모델 구축 → 수명 예측 신뢰 구간 자동 산출"}
+   ],
+   proc:[{t:"Abaqus",n:"JESD22-A103 온도 조건 입력",c:"t-abq"},{t:"Abaqus",n:"IMC 확산-구조 연성",c:"t-abq"},{t:"Abaqus",n:"HTS→TCT 순차 해석",c:"t-abq"},{t:"fe-safe",n:"열화 후 피로수명 재평가",c:"t-safe"},{t:"Python",n:"IMC-강도 상관 분석",c:"t-python"},{t:"ML",n:"장기 열화 예측 모델",c:"t-ml"}],
+   stats:["IMC 두께 예측 오차 <10%","복합 시험 순서 완전 재현","장기 열화 수명 예측 정확도 >85%","1000h 시험→FEA 대체율 60%"]},
+
+  {id:22,
+   label:"습도/수분 시험 (MSL/HAST)",
+   sub:"JESD22-A113 · JESD22-A110",
+   color:"#185fa5",
+   jedec:"JESD22-A113 (Preconditioning of Nonhermetic Devices), JESD22-A110 (HAST), J-STD-020 (MSL Classification)",
+   jedec_cond:"MSL 1~6 / HAST: 130°C 85%RH, 96h / Preconditioning: 125°C bake → 60°C/60%RH soak → 3× reflow",
+   tag:{t:"Moisture / MSL",bg:"#e6f1fb",c:"#185fa5"},
+   desc:"흡습 후 리플로우 시 패키지 내부 수증기압에 의한 파괴(Popcorn crack) 예측",
+   pairs:[
+    {pain:"리플로우 중 패키지 내부 수증기압에 의한 Popcorn crack 예측 불가",sol:"Abaqus 흡습-열-구조 연성",desc:"J-STD-020 MSL 조건으로 수분 확산 해석 → 리플로우 시 수증기압 계산 → 임계 압력 초과 위치 자동 검출"},
+    {pain:"HAST 조건에서 계면 접착 강도 저하 모델링 어려움",sol:"Abaqus 수분 의존 CZM",desc:"흡습 농도를 계면 파괴 에너지 Gc 저하 함수로 정의, JESD22-A110 130°C/85%RH 조건 직접 재현"},
+    {pain:"MSL 등급별 안전 설계 조건 정량화 불가",sol:"Isight MSL 조건 DOE",desc:"MSL 1~6 흡습 조건을 파라미터화 → 수증기압·계면 응력 응답면 구축 → 안전 설계 한계 자동 도출"},
+    {pain:"수분+열+구조 복합 현상을 각 부서가 별도 해석해 상관관계 불명확",sol:"Abaqus 다물리 연성 단일 모델",desc:"흡습 확산·열전달·구조 변형을 단일 Abaqus 모델에서 순차 연성, 부서 간 데이터 전달 오류 제거"}
+   ],
+   proc:[{t:"Abaqus",n:"J-STD-020 흡습 확산 해석",c:"t-abq"},{t:"Abaqus",n:"수증기압-구조 연성",c:"t-abq"},{t:"Abaqus",n:"수분 의존 CZM",c:"t-abq"},{t:"Isight",n:"MSL 조건 DOE",c:"t-isight"},{t:"fe-safe",n:"흡습 후 피로수명 평가",c:"t-safe"},{t:"Python",n:"MSL 등급 자동 분류",c:"t-python"}],
+   stats:["Popcorn crack 발생 위치 예측 >88%","수증기압 오차 <12%","MSL 등급 자동 분류 정확도 >90%","HAST 조건 FEA 대체 가능"]},
+
+  {id:23,
+   label:"낙하/충격 시험 (Drop Test)",
+   sub:"JESD22-B111 · JESD22-B110",
+   color:"#534ab7",
+   jedec:"JESD22-B111 (Board Level Drop Test), JESD22-B110 (Mechanical Shock), IPC/JEDEC-9702",
+   jedec_cond:"JESD22-B111: 1500G / 0.5ms half-sine, 보드 장착 상태, 낙하 방향 3축 각 30회",
+   tag:{t:"Drop / Shock",bg:"#eeedfe",c:"#534ab7"},
+   desc:"보드 레벨 낙하 충격 시 솔더 조인트의 동적 응력 및 파손 예측",
+   pairs:[
+    {pain:"낙하 충격 시 솔더 조인트 파손 순서 및 위치 사전 예측 불가",sol:"Abaqus/Explicit 동적 해석",desc:"JESD22-B111 1500G/0.5ms half-sine 충격 입력, 솔더 조인트 동적 응력·변형률 전 사이클 추적"},
+    {pain:"보드 굽힘과 솔더 조인트 파손 간 상관관계 정량화 어려움",sol:"Abaqus 보드-패키지 연성 모델",desc:"PCB 동적 굽힘 → 솔더 조인트 피크 응력 자동 추출, IPC/JEDEC-9702 굽힘 변형률 기준 검증"},
+    {pain:"Abaqus/Standard 정적 해석으로 낙하 관성 효과 무시",sol:"Abaqus/Explicit + 서브모델링",desc:"전체 보드 Explicit 동적 해석 → 솔더 조인트 서브모델로 국소 파손 상세 해석, 계산 효율 최적화"},
+    {pain:"낙하 방향(X/Y/Z) 3축 시험 조건 반복 설정에 많은 시간 소요",sol:"Isight + Python 3축 자동화",desc:"낙하 방향·높이·보드 경계조건 파라미터화 → JESD22-B111 전 조건 자동 배치 실행, 파손 위험 맵 자동 생성"}
+   ],
+   proc:[{t:"Abaqus",n:"JESD22-B111 충격 입력 (Explicit)",c:"t-abq"},{t:"Abaqus",n:"보드-패키지 동적 연성",c:"t-abq"},{t:"Abaqus",n:"솔더 서브모델 파손 해석",c:"t-abq"},{t:"fe-safe",n:"충격 피로 수명 평가",c:"t-safe"},{t:"Isight",n:"3축 조건 자동화",c:"t-isight"},{t:"Python",n:"파손 위험 맵 생성",c:"t-python"}],
+   stats:["파손 위치 예측 정확도 >82%","3축 조건 자동화 100%","Explicit 해석 수렴 안정성 ↑","시험 대비 피크 응력 오차 <12%"]},
+
+  {id:24,
+   label:"굽힘/기계적 충격 (Bend/Shock)",
+   sub:"JESD22-B113 · IPC-9702",
+   color:"#0f6e56",
+   jedec:"JESD22-B113 (Board Level Cyclic Bend), IPC/JEDEC-9702 (Monotonic Bend), JESD22-B104 (Mechanical Shock)",
+   jedec_cond:"JESD22-B113: ±1~4mm 변위, 1Hz, 1000 사이클 / IPC-9702: 단조 굽힘 3점·4점 지지",
+   tag:{t:"Bend / Shock",bg:"#e1f5ee",c:"#0f6e56"},
+   desc:"반복 굽힘 및 기계적 충격에 의한 보드 레벨 솔더 조인트 피로 해석",
+   pairs:[
+    {pain:"반복 굽힘 피로와 열피로를 별도 해석해 복합 하중 효과 반영 불가",sol:"Abaqus + fe-safe 복합 하중",desc:"열사이클 + 기계적 굽힘 복합 하중 이력을 fe-safe에 순차 입력, 손상 누적(Miner's rule) 자동 계산"},
+    {pain:"IPC-9702 단조 굽힘 시험 vs. FEA 파손 하중 불일치",sol:"Abaqus 비선형 접촉 + CZM",desc:"솔더 조인트 비선형 접촉, 기판 적층 구조 비선형 거동, CZM 계면 파단을 단일 모델에서 재현"},
+    {pain:"JESD22-B113 반복 굽힘 피로 수명 예측 기준 데이터 부재",sol:"fe-safe 굽힘 피로 전용 설정",desc:"굽힘 변형률 이력을 fe-safe 입력으로 직접 사용, 솔더 조인트별 Nf 자동 계산 및 분포 도출"},
+    {pain:"설계 변경(기판 두께·재료) 시 굽힘 강성 재평가 반복 소요",sol:"Isight + Python 설계 탐색",desc:"기판 두께·적층 구성·패드 크기를 변수로 DOE → 굽힘 강성·피로수명 동시 최적화"}
+   ],
+   proc:[{t:"Abaqus",n:"JESD22-B113 반복 굽힘 입력",c:"t-abq"},{t:"Abaqus",n:"비선형 접촉 + CZM",c:"t-abq"},{t:"fe-safe",n:"복합 하중 피로 수명",c:"t-safe"},{t:"Isight",n:"설계 변수 DOE",c:"t-isight"},{t:"Python",n:"Miner 손상 누적 자동화",c:"t-python"}],
+   stats:["복합 하중 피로수명 예측 오차 <18%","단조 굽힘 파손 하중 일치율 >85%","반복 굽힘 Nf 자동 산출","기판 최적 설계 자동 탐색"]}
 ];
 
-function showDetail(idx) {
-  for (let i = 0; i < 4; i++) {
-    document.getElementById('pc' + i).classList.remove('active');
-  }
-  document.getElementById('pc' + idx).classList.add('active');
-  const d = details[idx];
-  document.getElementById('detail-panel').innerHTML = `
-    <div style="font-size:13px;font-weight:500;color:var(--text1);margin-bottom:10px">${d.title}</div>
-    <div class="detail-grid">
-      <div>
-        <div class="detail-col-title">Pain Points</div>
-        <ul class="pain-list">
-          ${d.pains.map(p => `<li><i class="pain-icon">✕</i>${p}</li>`).join('')}
-        </ul>
+/* ── Pain Point domains ── */
+const D=[
+  {id:0,label:"Thermal management",sub:"발열 · 핫스팟 · TIM",color:"#e24b4a",
+   tag:{t:"Thermal",bg:"#fcebeb",c:"#a32d2d"},tools:["Abaqus","Isight","fe-safe"],
+   desc:"전력 밀도 증가에 따른 핫스팟, 계면 열저항, 냉각 경로 설계",
+   pairs:[
+    {pain:"칩-기판 계면 열저항으로 인한 핫스팟 집중 예측 어려움",sol:"Abaqus 열-구조 연성 해석",desc:"열전도 + 접촉 열저항(TCC) 모델로 핫스팟 위치 및 온도 구배 정밀 예측"},
+    {pain:"언더필·TIM 재료별 방열 성능 비교 데이터 부재",sol:"Isight 재료 파라미터 스윕",desc:"열전도율·점도·두께를 변수로 DOE → 최적 TIM 스펙 자동 도출"},
+    {pain:"패키지 스택 구조에서 열경로 차단 지점 시각화 불가",sol:"Abaqus 3D 열유동 해석",desc:"복층 패키지 전 단면 온도장 출력, 열저항 네트워크 자동 추출"},
+    {pain:"열 사이클 시 계면 열저항 변화 추적 불가",sol:"fe-safe 열피로 이력 추적",desc:"열사이클마다 접촉 상태 변화와 열저항 drift를 ODB에서 직접 추출"}
+   ],
+   proc:[{t:"Abaqus",n:"열-구조 연성 모델",c:"t-abq"},{t:"Abaqus",n:"핫스팟·온도구배 추출",c:"t-abq"},{t:"Isight",n:"TIM DOE 스윕",c:"t-isight"},{t:"fe-safe",n:"열피로 수명 평가",c:"t-safe"},{t:"Python",n:"결과 자동 보고",c:"t-python"}],
+   stats:["열저항 예측 오차 <10%","핫스팟 위치 일치율 >90%","DOE 실험 70% 감소","시험-해석 R²>0.95"]},
+  {id:1,label:"Warpage control",sub:"CTE 불일치 · 워피지 · 잔류응력",color:"#ba7517",
+   tag:{t:"Warpage",bg:"#faeeda",c:"#854f0b"},tools:["Abaqus","Isight"],
+   desc:"몰딩·리플로우·냉각 전 공정의 온도 이력 기반 뒤틀림 예측 및 제어",
+   pairs:[
+    {pain:"EMC 몰딩 후 화학적 수축(chemical shrinkage) 모델링 어려움",sol:"Abaqus 점소성 + 수축 모델",desc:"온도 의존 화학 수축률을 UMAT으로 정의, 몰딩 공정 잔류응력 초기조건 설정"},
+    {pain:"다층 구조 CTE 불일치로 인한 워피지 과소/과대 예측",sol:"Abaqus 열-구조 순차 연성",desc:"리플로우→냉각 전 온도 이력을 단계별로 이어받아 누적 변형 정확 계산"},
+    {pain:"Shadow Moiré 측정값과 FEA 결과 불일치 원인 파악 난항",sol:"Isight 재료상수 역해석 교정",desc:"측정 워피지를 목표값으로 CTE·E 역최적화 → 검증된 재료 파라미터 셋 확보"},
+    {pain:"설계 변경 시마다 워피지 재해석에 오랜 시간 소요",sol:"Isight + Python 자동화 루프",desc:"레이아웃 파라미터(두께·재료) 변경 → INP 자동 생성 → 결과 비교까지 무인 실행"}
+   ],
+   proc:[{t:"Abaqus",n:"공정 온도 이력 설정",c:"t-abq"},{t:"Abaqus",n:"CTE 워피지 해석",c:"t-abq"},{t:"Abaqus",n:"서브모델링 정밀화",c:"t-abq"},{t:"Isight",n:"재료 역해석 교정",c:"t-isight"},{t:"Python",n:"Moiré 비교 자동화",c:"t-python"}],
+   stats:["워피지 예측 오차 <15%","재해석 시간 60% 단축","역해석 수렴 <50 iter","설계 변수 탐색 10× 가속"]},
+  {id:2,label:"Solder / interconnect reliability",sub:"솔더 조인트 · 크리프 · 피로수명",color:"#1d9e75",
+   tag:{t:"Solder",bg:"#e1f5ee",c:"#0f6e56"},tools:["Abaqus","fe-safe","Isight"],
+   desc:"SAC 솔더의 열피로 및 크리프 거동, JEDEC 규격 수명 예측",
+   pairs:[
+    {pain:"솔더 크리프·소성 동시 거동 → 선형 해석으로 수명 크게 과대평가",sol:"Abaqus Anand 점소성 모델",desc:"SAC305 크리프 계수 내장, 온도-속도 의존 비선형 거동 정밀 재현"},
+    {pain:"JEDEC TCT 조건별 수명 시험에 수개월 소요",sol:"fe-safe Coffin-Manson / Verity",desc:"ODB 소성 변형 이력 → 수명 예측 자동화, 시험 대비 15% 이내 오차"},
+    {pain:"솔더 조인트 크기·피치 변화 시 수명 영향 정량화 어려움",sol:"Isight 파라미터 DOE",desc:"조인트 높이·직경·피치를 변수로 수명 응답면(RSM) 구축 → 최적 범프 설계"},
+    {pain:"글로벌 모델로는 조인트 국소 응력 해상도 부족",sol:"Abaqus 서브모델링",desc:"패키지 글로벌 모델 → 취약 솔더 조인트 서브모델 자동 연결"}
+   ],
+   proc:[{t:"Abaqus",n:"Anand 점소성 설정",c:"t-abq"},{t:"Abaqus",n:"서브모델링 국소해석",c:"t-abq"},{t:"fe-safe",n:"Verity 솔더 피로수명",c:"t-safe"},{t:"Isight",n:"범프 DOE 최적화",c:"t-isight"},{t:"Python",n:"수명 분포 통계",c:"t-python"}],
+   stats:["피로수명 오차 <15%","서브모델 정밀도 3–5×","TCT 시뮬레이션 사이클 90% 단축","범프 최적 설계 자동 탐색"]},
+  {id:3,label:"Delamination / crack risk",sub:"계면 박리 · 크랙 전파 · CZM",color:"#e24b4a",
+   tag:{t:"Fracture",bg:"#fcebeb",c:"#a32d2d"},tools:["Abaqus","fe-safe"],
+   desc:"EMC-다이, 기판-솔더 계면의 박리 및 크랙 개시·전파 예측",
+   pairs:[
+    {pain:"계면 박리 개시 위치 사전 예측 불가 → 시제품 실패 후 원인 분석",sol:"Abaqus Surface-based Cohesive",desc:"계면 파괴 에너지(Gc)와 강도를 입력, 박리 개시 위치·하중 자동 예측"},
+    {pain:"벌크 크랙과 계면 박리를 동일 모델에서 동시 해석 불가",sol:"Abaqus XFEM + CZM 복합",desc:"XFEM으로 벌크 크랙 전파, CZM으로 계면 박리를 단일 모델에서 동시 처리"},
+    {pain:"흡습(moisture) 후 계면 강도 저하 효과 모델링 어려움",sol:"Abaqus 흡습-구조 연성",desc:"흡습 농도 분포 → 계면 Gc 저하 함수 정의, 실제 신뢰성 시험 조건 재현"},
+    {pain:"TCT 중 크랙 전파 속도·방향 예측 어려움",sol:"fe-safe + XFEM 연계",desc:"열사이클 응력장 → 크랙 선단 에너지 해방률 계산 → 전파 방향·속도 예측"}
+   ],
+   proc:[{t:"Abaqus",n:"CZM 계면 파괴 모델",c:"t-abq"},{t:"Abaqus",n:"XFEM 크랙 전파",c:"t-abq"},{t:"Abaqus",n:"흡습-구조 연성",c:"t-abq"},{t:"fe-safe",n:"크랙 피로 진전 평가",c:"t-safe"},{t:"Python",n:"파괴 위험 맵 자동 생성",c:"t-python"}],
+   stats:["박리 개시 예측 정확도 >85%","XFEM 크랙 경로 일치율 >80%","흡습 모델 오차 <12%","해석→리포트 자동화 100%"]},
+  {id:4,label:"Yield / defect reduction",sub:"수율 · 공정 결함 · 통계 분석",color:"#185fa5",
+   tag:{t:"Yield",bg:"#e6f1fb",c:"#185fa5"},tools:["Isight","Python","ML"],
+   desc:"공정 변동 및 재료 산포가 패키지 수율에 미치는 영향 정량화",
+   pairs:[
+    {pain:"공정 파라미터 산포(두께, 온도 프로파일)가 수율에 미치는 영향 불명확",sol:"Isight 몬테카를로 / 민감도 분석",desc:"주요 공정 변수의 통계 분포 정의 → 수율 영향 인자 순위화, 공차 설계 최적화"},
+    {pain:"불량 원인 분석에 다수의 재해석 필요 → 대응 지연",sol:"Python + ODB 자동 배치 처리",desc:"불량 케이스별 INP 자동 변형 → 배치 실행 → 응력/변형 비교 자동 보고서 생성"},
+    {pain:"설계 초기 단계에서 수율 영향 예측 데이터 부재",sol:"Isight DOE + 응답면 모델",desc:"소수의 FEA 실행으로 응답면 구축 → 설계 초기 수율 영향 예측 가능"},
+    {pain:"다변수 공정 최적화에 엔지니어 경험에만 의존",sol:"Isight NSGA-II 다목적 최적화",desc:"워피지·수명·비용을 동시 최적화하는 Pareto 프론트 자동 도출"}
+   ],
+   proc:[{t:"Isight",n:"DOE 설계",c:"t-isight"},{t:"Isight",n:"몬테카를로 수율 분석",c:"t-isight"},{t:"Isight",n:"NSGA-II 최적화",c:"t-isight"},{t:"Python",n:"배치 자동화",c:"t-python"},{t:"ML",n:"수율 예측 모델",c:"t-ml"}],
+   stats:["공정 변수 기여도 정량화","수율 예측 정확도 >90%","최적화 반복 80% 감소","불량 분석 대응 50% 단축"]},
+  {id:5,label:"Process optimization",sub:"공정 파라미터 · 설계 자동화",color:"#534ab7",
+   tag:{t:"Process",bg:"#eeedfe",c:"#534ab7"},tools:["Isight","Tosca","Python","3DX"],
+   desc:"솔더 리플로우, 몰딩 조건, 기판 스택업 등 공정 조건 최적화",
+   pairs:[
+    {pain:"리플로우 온도 프로파일 최적화를 실험 반복에만 의존",sol:"Isight + Abaqus 자동 루프",desc:"리플로우 프로파일 파라미터화 → FEA 자동 실행 → 잔류응력 최소화 조건 탐색"},
+    {pain:"기판 레이어 스택업 설계 공간이 너무 넓어 탐색 불가",sol:"Tosca 위상·형상 최적화",desc:"응력·워피지 제약 하에 재료 배치 자동 최적화 → 혁신적 스택업 구조 도출"},
+    {pain:"복수의 공정 단계 간 데이터 전달이 수동 작업",sol:"Python 워크플로우 오케스트레이션",desc:"몰딩→리플로우→TCT 전 단계 INP 자동 체인, ODB 결과 자동 전달"},
+    {pain:"새 재료 도입 시 전체 공정 재검증 시간 과다",sol:"3DX 플랫폼 재료 DB 연동",desc:"재료 파라미터 변경 → 연동된 FEA 모델 자동 업데이트 → 재검증 결과 이력 보존"}
+   ],
+   proc:[{t:"Abaqus",n:"공정 이력 FEA 모델",c:"t-abq"},{t:"Tosca",n:"위상/형상 최적화",c:"t-tosca"},{t:"Isight",n:"리플로우 조건 최적화",c:"t-isight"},{t:"Python",n:"공정 체인 오케스트레이션",c:"t-python"},{t:"3DX",n:"재료 DB · 이력 관리",c:"t-3dx"}],
+   stats:["공정 조건 탐색 10× 가속","위상최적화 응력 30% 저감","수동 데이터 전달 제거","재검증 시간 65% 단축"]},
+  {id:6,label:"Material selection / calibration",sub:"재료 모델 · 역해석 · DB 구축",color:"#0f6e56",
+   tag:{t:"Material",bg:"#e1f5ee",c:"#0f6e56"},tools:["Abaqus","Isight","Python","3DX"],
+   desc:"EMC·솔더·언더필 등 온도 의존 재료 모델 교정 및 데이터베이스화",
+   pairs:[
+    {pain:"공급업체 데이터시트와 실제 FEA 사용 재료 상수 간 불일치",sol:"Isight 역해석 교정",desc:"실측 변위·응력 데이터를 목표값으로 재료 상수 역최적화 → 검증된 파라미터 셋"},
+    {pain:"온도 의존 점소성 계수(Anand 9 constants) 실험 추출 어려움",sol:"Python + Isight Anand 자동 피팅",desc:"인장·크리프 시험 데이터 입력 → Anand 계수 자동 최적화 피팅, 오차 정량화"},
+    {pain:"재료 DB가 엔지니어 개인 파일로 분산 관리",sol:"3DX 중앙 재료 라이브러리",desc:"FEA 검증 완료 재료 파라미터를 플랫폼에 저장, 팀 전체 공유·버전 관리"},
+    {pain:"새 EMC 재료 선정 시 전체 해석 재실행 필요",sol:"Isight + Python 재료 스크리닝",desc:"후보 재료 목록 입력 → 자동 배치 해석 → 워피지·수명 비교표 자동 생성"}
+   ],
+   proc:[{t:"Python",n:"시험 데이터 전처리",c:"t-python"},{t:"Isight",n:"Anand/CTE 역해석 피팅",c:"t-isight"},{t:"Abaqus",n:"교정 재료로 검증 해석",c:"t-abq"},{t:"3DX",n:"재료 DB 등록·공유",c:"t-3dx"},{t:"ML",n:"재료-수명 예측 모델",c:"t-ml"}],
+   stats:["역해석 수렴 <50 iter","Anand 피팅 R²>0.98","재료 DB 공유율 100%","신재료 스크리닝 80% 가속"]},
+  {id:7,label:"SI / PI / EMI concern",sub:"신호 무결성 · 전원 · 전자기",color:"#d4537e",
+   tag:{t:"SI/PI/EMI",bg:"#fbeaf0",c:"#993556"},tools:["Abaqus","Python","3DX"],
+   desc:"패키지 구조 변형이 신호/전원 무결성 및 EMI 특성에 미치는 영향 분석",
+   pairs:[
+    {pain:"워피지로 인한 via/trace 변형이 SI에 미치는 영향 정량화 불가",sol:"Abaqus 구조해석 → SI 툴 연계",desc:"FEA 변형 형상 추출 → via/trace 좌표 업데이트 → SI 시뮬레이션 입력값으로 전달"},
+    {pain:"전원 공급 경로의 열-구조 연성 저항 변화 추적 어려움",sol:"Abaqus 열-전기 연성 해석",desc:"Joule 발열 + 열팽창 + 접촉 저항 변화를 연성 모델로 동시 계산"},
+    {pain:"패키지 변형 후 EMI 쉴딩 성능 변화 예측 불가",sol:"Abaqus 변형 + 전자기 솔버 연계",desc:"구조 변형 완료 형상을 전자기 솔버로 가져와 쉴딩 효과·방사 패턴 재계산"},
+    {pain:"열·기계·전기 다중 물리 해석을 각 부서가 별도로 수행해 데이터 단절",sol:"3DX 플랫폼 통합 워크플로우",desc:"구조·열·전기 해석 결과를 단일 플랫폼에 저장, 부서 간 실시간 데이터 공유"}
+   ],
+   proc:[{t:"Abaqus",n:"열-전기 연성 해석",c:"t-abq"},{t:"Abaqus",n:"구조 변형 형상 추출",c:"t-abq"},{t:"Python",n:"SI/EMI 툴 연계 스크립트",c:"t-python"},{t:"3DX",n:"다물리 결과 통합",c:"t-3dx"},{t:"ML",n:"변형-SI 영향 예측",c:"t-ml"}],
+   stats:["열-전기 연성 오차 <8%","변형-SI 연계 자동화","EMI 재해석 시간 70% 단축","부서 간 데이터 실시간 공유"]}
+];
+
+const ML=[
+  {tag:"Surrogate Model",title:"FEA 대리 모델 (Surrogate)",desc:"소수의 Abaqus 해석 결과로 신경망·GP 학습 → 수천 케이스를 초 단위 예측",proc:[{t:"Abaqus",n:"학습 데이터 생성",c:"t-abq"},{t:"Isight",n:"DOE 샘플링",c:"t-isight"},{t:"Python",n:"NN/GP 모델 학습",c:"t-python"},{t:"ML",n:"실시간 추론",c:"t-ml"}]},
+  {tag:"Inverse Identification",title:"재료 역해석 자동화",desc:"측정 데이터(워피지·변위) → 재료 상수 자동 추정, Bayesian 최적화 활용",proc:[{t:"Python",n:"시험 데이터 입력",c:"t-python"},{t:"ML",n:"Bayesian 최적화",c:"t-ml"},{t:"Abaqus",n:"검증 해석",c:"t-abq"},{t:"3DX",n:"재료 DB 업데이트",c:"t-3dx"}]},
+  {tag:"Defect Detection",title:"결함 자동 검출 (CNN)",desc:"FEA 응력 필드를 이미지 변환 → CNN 기반 크랙 위험 영역 자동 분류·마킹",proc:[{t:"Abaqus",n:"응력 필드 추출",c:"t-abq"},{t:"Python",n:"필드 이미지 변환",c:"t-python"},{t:"ML",n:"CNN 결함 분류",c:"t-ml"},{t:"Python",n:"위험 맵 리포트",c:"t-python"}]},
+  {tag:"RL Optimization",title:"강화학습 공정 최적화",desc:"Isight DOE 데이터로 환경 구성 → RL 에이전트가 공정 조건 자동 탐색, 전역 최적해",proc:[{t:"Isight",n:"DOE 환경 데이터",c:"t-isight"},{t:"ML",n:"RL 에이전트 학습",c:"t-ml"},{t:"Python",n:"정책 실행 자동화",c:"t-python"},{t:"Abaqus",n:"최적 조건 검증",c:"t-abq"}]},
+  {tag:"Lifetime Prediction",title:"멀티피직스 수명 예측 (LSTM)",desc:"열·구조·피로 해석 결과를 feature로 LSTM 수명 예측 → fe-safe 대비 100× 속도",proc:[{t:"Abaqus",n:"물리장 feature 추출",c:"t-abq"},{t:"fe-safe",n:"수명 라벨 생성",c:"t-safe"},{t:"ML",n:"LSTM 학습",c:"t-ml"},{t:"Python",n:"실시간 수명 추론",c:"t-python"}]},
+  {tag:"Auto Reporting",title:"해석 결과 자동 보고 (LLM)",desc:"ODB 후처리 → LLM 기반 결과 요약 → 표준 리포트 자동 생성 및 3DX 업로드",proc:[{t:"Python",n:"ODB 자동 후처리",c:"t-python"},{t:"ML",n:"LLM 결과 요약",c:"t-ml"},{t:"Python",n:"리포트 자동 생성",c:"t-python"},{t:"3DX",n:"플랫폼 업로드",c:"t-3dx"}]}
+];
+
+/* JEDEC full table */
+const JEDEC_ROWS=[
+  {std:"JESD22-A104",cat:"thermal",cls:"jb-thermal",name:"Temperature Cycling (TCT)",cond:"조건 A: −55~+85°C / B: −55~+125°C / C: −65~+150°C, 15 min dwell",sim:"Abaqus Anand 점소성 + fe-safe Coffin-Manson",note:"가장 대표적인 열피로 시험, 솔더 조인트 주 적용"},
+  {std:"JESD22-A110",cat:"thermal",cls:"jb-thermal",name:"HAST (Highly Accelerated Temp & Humidity Stress)",cond:"130°C / 85%RH, 96h or 264h",sim:"Abaqus 흡습-구조 연성 + 수분 의존 CZM",note:"MSL 시험과 연계, HAST 조건 FEA 직접 재현 가능"},
+  {std:"JESD22-A103",cat:"thermal",cls:"jb-thermal",name:"High Temperature Storage Life (HTSL/HTS)",cond:"125°C / 150°C / 175°C, 1000h+",sim:"Abaqus IMC 확산-구조 연성 + UMAT 열화 모델",note:"IMC 성장 모델링이 핵심, Abaqus diffusion 모듈 활용"},
+  {std:"JESD22-A113",cat:"moist",cls:"jb-moist",name:"Preconditioning (Moisture Sensitivity)",cond:"125°C bake → 60°C/60%RH soak → 3× reflow (260°C)",sim:"Abaqus 흡습 확산 + 수증기압-구조 연성",note:"J-STD-020 MSL 등급 분류의 선행 조건"},
+  {std:"J-STD-020",cat:"moist",cls:"jb-moist",name:"MSL Classification (Moisture Sensitivity Level)",cond:"MSL 1(무제한)~MSL 6(즉시 사용), 60°C or 30°C / 60%RH",sim:"Isight MSL 조건 파라미터 DOE + Python 자동 분류",note:"Popcorn crack 예측이 핵심 — Abaqus 수증기압 해석"},
+  {std:"JESD22-B111",cat:"mech",cls:"jb-drop",name:"Board Level Drop Test",cond:"1500G / 0.5ms half-sine, 3축 각 30회",sim:"Abaqus/Explicit 동적 해석 + 서브모델링",note:"JESD22-B111A(2003), BGA/CSP 주 대상"},
+  {std:"JESD22-B110",cat:"mech",cls:"jb-mech",name:"Mechanical Shock",cond:"500~30000G / 0.3~18ms, half-sine or sawtooth",sim:"Abaqus/Explicit 충격 해석 + 가속도 시간이력 입력",note:"부품 레벨 충격, B111과 달리 보드 장착 없이 가능"},
+  {std:"JESD22-B113",cat:"mech",cls:"jb-mech",name:"Board Level Cyclic Bend Test",cond:"±1~4mm 변위, 1Hz, 1000 사이클",sim:"Abaqus 반복 굽힘 + fe-safe 굽힘 피로수명",note:"IPC/JEDEC-9702와 함께 적용, 굽힘 강성 검증 병행"},
+  {std:"IPC/JEDEC-9702",cat:"mech",cls:"jb-mech",name:"Monotonic Bend Characterization",cond:"3점·4점 지지, 단조 굽힘, 변위 제어",sim:"Abaqus 비선형 접촉 굽힘 + CZM 파단 하중 예측",note:"Board level 굽힘 강성 및 솔더 파단 하중 기준"},
+  {std:"JESD22-B104",cat:"mech",cls:"jb-mech",name:"Mechanical Shock (Component Level)",cond:"100~10000G, 다양한 펄스 형태",sim:"Abaqus/Explicit 부품 레벨 충격 해석",note:"B110과 유사하나 적용 대상·조건 범위 다름"},
+  {std:"JESD22-A106",cat:"thermal",cls:"jb-thermal",name:"Thermal Shock (Liquid-to-Liquid)",cond:"0°C ↔ +100°C, 열충격 속도 >25°C/s",sim:"Abaqus 열충격 급변 온도 구배 해석",note:"공기 열사이클(A104)보다 전이 속도 빠름"},
+  {std:"JESD22-A119",cat:"moist",cls:"jb-hast",name:"Autoclave (Pressure Cooker Test, PCT)",cond:"121°C / 100%RH / 2atm, 96~168h",sim:"Abaqus 고온고압 수분 확산 + 계면 열화 모델",note:"PCT는 HAST보다 가혹, 봉지재 내구성 평가"},
+  {std:"JESD22-B117",cat:"mech",cls:"jb-drop",name:"Solder Ball Shear",cond:"전단 속도 0.001~1000 mm/s, 상온 또는 고온",sim:"Abaqus 솔더 볼 전단 해석 + 속도 의존 재료 모델",note:"솔더 접합 강도 기준값 추출, 재료 교정에 활용"},
+  {std:"JESD22-B115",cat:"mech",cls:"jb-mech",name:"Solder Ball Pull",cond:"인장 속도·하중 제어, 상온 표준",sim:"Abaqus 솔더 볼 인장 해석 + CZM 계면 파단",note:"전단 시험과 함께 접합 강도 데이터베이스 구성"},
+  {std:"JEP150",cat:"moist",cls:"jb-hast",name:"Moisture Sensitivity Levels for Non-Hermetic Packages",cond:"MSL 분류 가이드라인, J-STD-020 기반",sim:"Isight + Python MSL 자동 분류 파이프라인",note:"패키지 취급·보관 조건 규정, 흡습 해석 기준 문서"}
+];
+
+/* ── Render helpers ── */
+function steps(proc){
+  return proc.map((s,i)=>`
+    <div class="proc-step"><span class="ptool ${s.c}">${s.t}</span><span class="pname">${s.n}</span></div>
+    ${i<proc.length-1?'<span class="parr">→</span>':''}
+  `).join('');
+}
+function toolTag(t){
+  const m={Abaqus:"t-abq","fe-safe":"t-safe",Isight:"t-isight",Tosca:"t-tosca",Python:"t-python",ML:"t-ml","3DX":"t-3dx"};
+  return `<span class="ov-ttag ${m[t]||'t-abq'}">${t}</span>`;
+}
+function matchCards(pairs){
+  return pairs.map(p=>`
+    <div class="match-card">
+      <div class="match-pain"><div class="m-icon-p">!</div><div class="match-pain-text">${p.pain}</div></div>
+      <div class="match-sol"><div class="m-icon-s">✓</div>
+        <div><div class="match-sol-title">${p.sol}</div><div class="match-sol-desc">${p.desc}</div></div>
       </div>
-      <div>
-        <div class="detail-col-title">SIMULIA 솔루션</div>
-        <ul class="sol-list">
-          ${d.sols.map(s => `<li><i class="sol-icon">✓</i>${s}</li>`).join('')}
-        </ul>
+    </div>`).join('');
+}
+
+/* TCAD page */
+function renderTCAD(){
+  return `
+    <div class="dh">
+      <div><div class="dh-title">TCAD 디바이스 설계 → 패키지 FEA 연계</div>
+      <div class="dh-sub">공정 시뮬레이션 결과를 구조 해석 초기 조건으로 이어받는 통합 워크플로우</div></div>
+      <div class="dh-tag" style="background:#faeeda;color:#633806;border:0.5px solid #85500b44">TCAD</div>
+    </div>
+    <div class="info-box"><b>TCAD의 역할:</b> Sentaurus, Silvaco 등 TCAD 툴은 도핑 프로파일·이온 주입·산화 공정 등을 시뮬레이션해 전기적 특성을 추출합니다. 이 결과(온도 이력, 잔류 도핑 응력)를 Abaqus로 가져와 <b>패키지 레벨 구조 해석의 초기 조건</b>으로 사용하는 것이 핵심 연계 포인트입니다.</div>
+    <div class="sec-lbl">TCAD → FEA 통합 워크플로우 (5단계)</div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:16px">
+      <div class="tcad-step"><div class="tcad-step-num">STEP 1</div><div class="tcad-step-title">공정 시뮬레이션</div><div class="tcad-step-desc">Sentaurus/Silvaco — 도핑, 산화, 이온주입, 확산</div></div>
+      <div class="tcad-step"><div class="tcad-step-num">STEP 2</div><div class="tcad-step-title">열-기계 응력 추출</div><div class="tcad-step-desc">공정 온도 이력 → 잔류응력 필드, CTE 불일치 계산</div></div>
+      <div class="tcad-step"><div class="tcad-step-num">STEP 3</div><div class="tcad-step-title">데이터 변환</div><div class="tcad-step-desc">Python 스크립트 → Abaqus INP 초기조건(*INITIAL CONDITIONS) 자동 생성</div></div>
+      <div class="tcad-step"><div class="tcad-step-num">STEP 4</div><div class="tcad-step-title">패키지 FEA</div><div class="tcad-step-desc">Abaqus — 다이 레벨 응력을 초기조건으로 패키지 전체 열-구조 해석</div></div>
+      <div class="tcad-step"><div class="tcad-step-num">STEP 5</div><div class="tcad-step-title">신뢰성 평가</div><div class="tcad-step-desc">fe-safe → 피로수명 / Isight → 최적화 / 3DX → 이력 관리</div></div>
+    </div>
+    <div class="sec-lbl">Pain Point → SIMULIA 솔루션 매칭</div>
+    <div class="match-grid">
+      ${matchCards([
+        {pain:"TCAD 온도 이력·잔류응력을 FEA 초기조건으로 자동 변환하는 체계 부재",sol:"Python 자동 변환 스크립트",desc:"TCAD 출력(netcdf/csv) → *INITIAL CONDITIONS 키워드로 자동 변환, Abaqus INP에 직접 삽입"},
+        {pain:"다이 레벨 잔류응력이 패키지 레벨 해석에 미치는 영향 정량화 어려움",sol:"Abaqus 다이-패키지 계층 서브모델",desc:"TCAD 잔류응력을 다이 레벨 초기조건으로 적용 → 서브모델로 패키지 전체 응력 분포 재계산"},
+        {pain:"전기적 특성(캐리어 이동도 등)이 구조적 변형에 의해 변화하는 Piezoresistive 효과 미반영",sol:"Abaqus 열-전기-구조 연성",desc:"압저항 계수 행렬을 UMAT으로 정의, 구조 변형 → 전기 특성 변화를 단일 모델에서 동시 계산"},
+        {pain:"공정 시뮬레이션 설계 변경 시 FEA 재설정에 과도한 시간 소요",sol:"Isight + Python 자동화 파이프라인",desc:"TCAD 파라미터 변경 → 데이터 변환 → Abaqus 해석 → 결과 비교까지 전 과정 자동화"}
+      ])}
+    </div>
+    <div class="proc-section">
+      <div class="sec-lbl">통합 파이프라인</div>
+      <div class="proc-row">${steps([
+        {t:"TCAD",n:"공정 시뮬레이션",c:"t-tcad"},
+        {t:"Python",n:"TCAD→INP 변환",c:"t-python"},
+        {t:"Abaqus",n:"패키지 열-구조 해석",c:"t-abq"},
+        {t:"Abaqus",n:"다이-패키지 서브모델",c:"t-abq"},
+        {t:"fe-safe",n:"피로수명 평가",c:"t-safe"},
+        {t:"Isight",n:"설계 최적화",c:"t-isight"},
+        {t:"3DX",n:"이력 관리",c:"t-3dx"}
+      ])}</div>
+    </div>
+    <div class="sec-lbl">참고 성과 지표</div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num">100%</div><div class="stat-lbl">TCAD→FEA 변환 자동화</div></div>
+      <div class="stat-card"><div class="stat-num">3×</div><div class="stat-lbl">다이-패키지 연계 정밀도</div></div>
+      <div class="stat-card"><div class="stat-num">80%↓</div><div class="stat-lbl">재설정 수작업 시간</div></div>
+      <div class="stat-card"><div class="stat-num">단일</div><div class="stat-lbl">플랫폼 내 데이터 일관성</div></div>
+    </div>`;
+}
+
+/* Reliability detail page (REL items) */
+function renderRel(r){
+  return `
+    <div class="dh">
+      <div><div class="dh-title">${r.label}</div><div class="dh-sub">${r.desc}</div></div>
+      <div class="dh-tag" style="background:${r.tag.bg};color:${r.tag.c};border:0.5px solid ${r.tag.c}44">${r.tag.t}</div>
+    </div>
+    <div class="info-box">
+      <b>적용 JEDEC 규격:</b> ${r.jedec}<br>
+      <b>시험 조건:</b> ${r.jedec_cond}
+    </div>
+    <div class="sec-lbl">Pain Point → SIMULIA 솔루션 매칭</div>
+    <div class="match-grid">${matchCards(r.pairs)}</div>
+    <div class="proc-section">
+      <div class="sec-lbl">해석 워크플로우</div>
+      <div class="proc-row">${steps(r.proc)}</div>
+    </div>
+    <div class="sec-lbl">참고 성과 지표</div>
+    <div class="stat-row">
+      ${r.stats.map(s=>`<div class="stat-card"><div class="stat-lbl" style="font-size:12px;color:var(--t1);font-weight:500">${s}</div></div>`).join('')}
+    </div>`;
+}
+
+/* Pain domain detail */
+function renderDetail(d){
+  return `
+    <div class="dh">
+      <div><div class="dh-title">${d.label}</div><div class="dh-sub">${d.desc}</div></div>
+      <div class="dh-tag" style="background:${d.tag.bg};color:${d.tag.c};border:0.5px solid ${d.tag.c}44">${d.tag.t}</div>
+    </div>
+    <div class="sec-lbl">Pain Point → SIMULIA 솔루션 매칭</div>
+    <div class="match-grid">${matchCards(d.pairs)}</div>
+    <div class="proc-section">
+      <div class="sec-lbl">해석 워크플로우</div>
+      <div class="proc-row">${steps(d.proc)}</div>
+    </div>
+    <div class="sec-lbl">참고 성과 지표</div>
+    <div class="stat-row">
+      ${d.stats.map(s=>`<div class="stat-card"><div class="stat-lbl" style="font-size:12px;color:var(--t1);font-weight:500">${s}</div></div>`).join('')}
+    </div>`;
+}
+
+/* JEDEC full table */
+function renderJEDEC(){
+  const catMap={thermal:"Thermal",moist:"Moisture / MSL",mech:"Mechanical"};
+  const cats=["thermal","moist","mech"];
+  return `
+    <div class="dh">
+      <div><div class="dh-title">JEDEC 신뢰성 규격 전체 목록</div>
+      <div class="dh-sub">반도체 패키지 적용 주요 JEDEC/IPC 규격 및 SIMULIA 해석 매핑</div></div>
+      <div class="dh-tag" style="background:#e6f1fb;color:#185fa5;border:0.5px solid #85b7eb44">Standards</div>
+    </div>
+    <div class="info-box">
+      <b>범례:</b>
+      <span class="jedec-badge jb-thermal" style="margin:0 4px">Thermal</span>
+      <span class="jedec-badge jb-moist" style="margin:0 4px">Moisture/MSL</span>
+      <span class="jedec-badge jb-mech" style="margin:0 4px">Mechanical</span>
+      <span class="jedec-badge jb-drop" style="margin:0 4px">Drop/Shock</span>
+      <span class="jedec-badge jb-hast" style="margin:0 4px">HAST/PCT</span>
+      — 각 규격명 클릭 시 해당 시뮬레이션 상세 화면으로 이동합니다.
+    </div>
+    ${cats.map(cat=>{
+      const rows=JEDEC_ROWS.filter(r=>r.cat===cat);
+      return `
+        <div class="sec-lbl">${catMap[cat]} 시험</div>
+        <table class="jedec-table" style="margin-bottom:20px">
+          <thead><tr>
+            <th style="width:130px">규격번호</th>
+            <th style="width:200px">규격명</th>
+            <th style="width:200px">시험 조건</th>
+            <th>SIMULIA 해석 방법</th>
+            <th style="width:160px">비고</th>
+          </tr></thead>
+          <tbody>
+            ${rows.map(r=>`<tr>
+              <td><span class="jedec-std">${r.std}</span><br><span class="jedec-badge ${r.cls}" style="margin-top:3px;display:inline-block">${r.cls.replace('jb-','').toUpperCase()}</span></td>
+              <td>${r.name}</td>
+              <td style="font-size:10px;color:var(--t2)">${r.cond}</td>
+              <td><span style="font-size:11px;font-weight:500;color:var(--t1)">${r.sim}</span></td>
+              <td style="font-size:10px;color:var(--t3)">${r.note}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }).join('')}`;
+}
+
+/* ML */
+function renderML(){
+  return `
+    <div class="dh">
+      <div><div class="dh-title">ML / DL 시뮬레이션 파이프라인</div>
+      <div class="dh-sub">Isight → Python → ML/DL — 반도체 패키지 해석 가속화 및 자동화</div></div>
+      <div class="dh-tag" style="background:#fbeaf0;color:#993556;border:0.5px solid #d4537e44">ML/DL</div>
+    </div>
+    <div class="ml-highlight">
+      <div class="ml-hl-head"><span class="ml-badge">핵심 전략</span><span class="ml-hl-title">FEA는 정확도, ML은 속도 — 물리 기반 데이터로 학습하는 하이브리드 구조</span></div>
+      <div class="ml-hl-desc">Abaqus/fe-safe/Isight로 생성한 <b>물리 기반 데이터</b>를 학습 데이터로 활용해 Surrogate 모델을 구축합니다. 설계 탐색·실시간 예측은 ML이, 최종 검증만 FEA가 담당해 전체 파이프라인 속도를 수십~수백 배 향상합니다.</div>
+    </div>
+    <div class="sec-lbl">ML/DL 적용 시나리오 (6가지)</div>
+    <div class="ml-grid">
+      ${ML.map(c=>`<div class="ml-card"><div class="ml-tag">${c.tag}</div><div class="ml-title">${c.title}</div><div class="ml-desc">${c.desc}</div><div class="proc-row">${steps(c.proc)}</div></div>`).join('')}
+    </div>
+    <div class="proc-section">
+      <div class="sec-lbl">전체 통합 파이프라인</div>
+      <div class="proc-row">${steps([
+        {t:"TCAD",n:"공정 시뮬레이션",c:"t-tcad"},{t:"Abaqus",n:"FEA 물리 해석",c:"t-abq"},
+        {t:"fe-safe",n:"피로수명 라벨",c:"t-safe"},{t:"Isight",n:"DOE 샘플링",c:"t-isight"},
+        {t:"Python",n:"전처리 · 학습",c:"t-python"},{t:"ML",n:"Surrogate 추론",c:"t-ml"},
+        {t:"Isight",n:"ML 기반 최적화",c:"t-isight"},{t:"Abaqus",n:"최종 FEA 검증",c:"t-abq"},
+        {t:"3DX",n:"이력 저장",c:"t-3dx"}
+      ])}</div>
+    </div>
+    <div class="sec-lbl" style="margin-top:4px">성과 지표</div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num">100×</div><div class="stat-lbl">Surrogate 추론 속도</div></div>
+      <div class="stat-card"><div class="stat-num">>95%</div><div class="stat-lbl">대리 모델 예측 정확도</div></div>
+      <div class="stat-card"><div class="stat-num">80%↓</div><div class="stat-lbl">FEA 실행 횟수 절감</div></div>
+      <div class="stat-card"><div class="stat-num">0</div><div class="stat-lbl">리포트 생성 수동 작업</div></div>
+    </div>`;
+}
+
+/* Overview */
+function renderOverview(){
+  const relCards=REL.map(r=>`
+    <div class="ov-card" onclick="go(${r.id},document.getElementById('nav-${r.id}'))">
+      <div class="ov-top"><div class="ov-dot" style="background:${r.color}"></div>
+        <div class="ov-title">${r.label}</div><div class="ov-cnt">${r.pairs.length} cases</div></div>
+      <div class="ov-desc">${r.jedec.split(',')[0]}</div>
+      <div class="ov-tags"><span class="ov-ttag t-abq">Abaqus</span><span class="ov-ttag t-safe">fe-safe</span></div>
+    </div>`).join('');
+  return `
+    <div class="sec-lbl">디바이스 / 공정</div>
+    <div class="ov-grid" style="grid-template-columns:1fr">
+      <div class="ov-card" onclick="go(10,document.getElementById('nav-10'))">
+        <div class="ov-top"><div class="ov-dot" style="background:#633806"></div>
+          <div class="ov-title">TCAD 디바이스 설계 → FEA 연계</div><div class="ov-cnt">4 cases</div></div>
+        <div class="ov-desc">공정 시뮬레이션 온도 이력·잔류응력 → Abaqus 초기조건 자동 연계 파이프라인</div>
+        <div class="ov-tags"><span class="ov-ttag t-tcad">TCAD</span><span class="ov-ttag t-abq">Abaqus</span><span class="ov-ttag t-python">Python</span></div>
       </div>
     </div>
-  `;
+    <div class="sec-lbl">JEDEC 신뢰성 시험 시뮬레이션</div>
+    <div class="ov-grid">${relCards}</div>
+    <div class="sec-lbl">패키지 설계 Pain Point 영역</div>
+    <div class="ov-grid">
+      ${D.map(d=>`
+        <div class="ov-card" onclick="go(${d.id},document.getElementById('nav-${d.id}'))">
+          <div class="ov-top"><div class="ov-dot" style="background:${d.color}"></div>
+            <div class="ov-title">${d.label}</div><div class="ov-cnt">${d.pairs.length} cases</div></div>
+          <div class="ov-desc">${d.desc}</div>
+          <div class="ov-tags">${d.tools.map(toolTag).join('')}</div>
+        </div>`).join('')}
+      <div class="ov-card" onclick="go(99,document.getElementById('nav-99'))" style="border-color:rgba(212,83,126,0.25)">
+        <div class="ov-top"><div class="ov-dot" style="background:#d4537e"></div>
+          <div class="ov-title">ML / DL 파이프라인</div><div class="ov-cnt">6 scenarios</div></div>
+        <div class="ov-desc">FEA 기반 Surrogate 모델, 강화학습 최적화, LLM 자동 보고 통합 파이프라인</div>
+        <div class="ov-tags">${['Python','ML','Isight'].map(toolTag).join('')}</div>
+      </div>
+    </div>
+    <div class="sec-lbl">전체 워크플로우</div>
+    <div style="background:var(--surface);border:0.5px solid var(--bd1);border-radius:11px;padding:14px;margin-bottom:16px">
+      <div style="font-size:11px;color:var(--t3);margin-bottom:10px">TCAD → 패키지 FEA → JEDEC 신뢰성 → ML 가속화 통합 체인</div>
+      <div class="proc-row">${steps([
+        {t:"TCAD",n:"공정 시뮬레이션",c:"t-tcad"},{t:"Abaqus",n:"패키지 FEA",c:"t-abq"},
+        {t:"Abaqus",n:"워피지 · CZM",c:"t-abq"},{t:"Abaqus",n:"서브모델링",c:"t-abq"},
+        {t:"fe-safe",n:"JEDEC 피로수명",c:"t-safe"},{t:"Isight",n:"DOE 최적화",c:"t-isight"},
+        {t:"Python",n:"오케스트레이션",c:"t-python"},{t:"ML",n:"Surrogate · 예측",c:"t-ml"},
+        {t:"3DX",n:"이력 관리",c:"t-3dx"}
+      ])}</div>
+    </div>
+    <div class="sec-lbl">요약 지표</div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num">15+</div><div class="stat-lbl">JEDEC 규격 커버</div></div>
+      <div class="stat-card"><div class="stat-num">52+</div><div class="stat-lbl">Pain→Solution 케이스</div></div>
+      <div class="stat-card"><div class="stat-num">100×</div><div class="stat-lbl">ML Surrogate 속도</div></div>
+      <div class="stat-card"><div class="stat-num">80%↓</div><div class="stat-lbl">반복 해석 시간 절감</div></div>
+    </div>`;
+}
+
+/* Nav builders */
+function buildNav(){
+  document.getElementById('rel-nav').innerHTML = REL.map(r=>`
+    <div class="sb-section" style="padding-top:1px;padding-bottom:1px">
+      <div class="nav-item" onclick="go(${r.id},this)" id="nav-${r.id}">
+        <div class="nav-dot" style="background:${r.color}"></div>
+        <div><div class="nav-label">${r.label}</div><div class="nav-sub">${r.sub}</div></div>
+      </div>
+    </div>`).join('');
+  document.getElementById('nav-list').innerHTML = D.map(d=>`
+    <div class="sb-section" style="padding-top:1px;padding-bottom:1px">
+      <div class="nav-item" onclick="go(${d.id},this)" id="nav-${d.id}">
+        <div class="nav-dot" style="background:${d.color}"></div>
+        <div><div class="nav-label">${d.label}</div><div class="nav-sub">${d.sub}</div></div>
+      </div>
+    </div>`).join('');
+}
+
+function go(idx,el){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const ca=document.getElementById('ca');
+  if(idx===-1)       ca.innerHTML=renderOverview();
+  else if(idx===10)  ca.innerHTML=renderTCAD();
+  else if(idx===98)  ca.innerHTML=renderJEDEC();
+  else if(idx===99)  ca.innerHTML=renderML();
+  else{
+    const r=REL.find(x=>x.id===idx);
+    const d=D.find(x=>x.id===idx);
+    ca.innerHTML = r ? renderRel(r) : renderDetail(d);
+  }
+  document.querySelector('.main').scrollTop=0;
+}
+
+function toggleTheme(){
+  const html=document.documentElement;
+  const dark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',dark?'light':'dark');
+  document.getElementById('ti').textContent=dark?'☀':'☾';
+  document.getElementById('tl').textContent=dark?'Light':'Dark';
+}
+
+buildNav();
+go(-1,document.getElementById('nav--1'));
+if(window.matchMedia('(prefers-color-scheme: dark)').matches){
+  document.documentElement.setAttribute('data-theme','dark');
+  document.getElementById('ti').textContent='☾';
+  document.getElementById('tl').textContent='Dark';
 }
 </script>
 </body>
